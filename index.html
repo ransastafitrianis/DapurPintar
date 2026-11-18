@@ -1,0 +1,92 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DapurPintar</title>
+  <style>
+    body { font-family: sans-serif; max-width: 680px; margin: 20px auto; padding: 0 12px; }
+    video { width: 100%; background: #000; }
+    button { padding: 10px 16px; font-size: 16px; margin-right: 8px; }
+    .bar { display: flex; gap: 6px; margin: 12px 0; }
+    .bar div { flex: 1; height: 6px; background: #ccc; }
+    .bar div.aktif { background: #e8590c; }
+  </style>
+</head>
+<body>
+  <h2>Nasi Goreng Ala Solaria</h2>
+  <video id="video" controls></video>
+  <div class="bar" id="bar"></div>
+  <p id="nomor">-</p>
+  <h3 id="judul">-</h3>
+  <p id="deskripsi">-</p>
+  <p>
+    <button id="btnSebelumnya">Sebelumnya</button>
+    <button id="btnUlang">Ulangi</button>
+    <button id="btnBerikutnya">Berikutnya</button>
+  </p>
+  <p>Kualitas: <b id="info">-</b></p>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script>
+    const langkah = [
+      { judul: 'Siapkan bahan', deskripsi: 'Potong ayam dan bakso ikan, kupas udang, parut bawang merah dan bawang putih.', src: 'hls_langkah1/master.m3u8' },
+      { judul: 'Tumis isian', deskripsi: 'Api besar, tumis ayam dan udang, masukkan bakso ikan, lalu sisihkan.', src: 'hls_langkah2/master.m3u8' },
+      { judul: 'Orak-arik telur', deskripsi: 'Orak-arik telur sampai kering, masukkan bawang merah dan putih, tumis hingga wangi.', src: 'hls_langkah3/master.m3u8' },
+      { judul: 'Campur isian', deskripsi: 'Masukkan kecap ikan, bakso, udang, ayam, cabai, daun bawang.', src: 'hls_langkah4/master.m3u8' },
+      { judul: 'Masukkan nasi', deskripsi: 'Masukkan nasi dan semua bumbu, aduk sampai rata.', src: 'hls_langkah5/master.m3u8' },
+      { judul: 'Finishing', deskripsi: 'Tambahkan daun bawang hijau dan margarin, aduk, lalu matikan api.', src: 'hls_langkah6/master.m3u8' },
+      { judul: 'Sajikan', deskripsi: 'Pindahkan ke piring saji. Nasi goreng siap disajikan.', src: 'hls_langkah7/master.m3u8' }
+    ];
+
+    const video = document.getElementById('video');
+    const info = document.getElementById('info');
+    let hls = null;
+    let sekarang = 0;
+
+    const bar = document.getElementById('bar');
+    langkah.forEach(function () { bar.appendChild(document.createElement('div')); });
+
+    function muatLangkah(i, putarOtomatis) {
+      sekarang = i;
+
+      document.getElementById('nomor').textContent = 'Langkah ' + (i + 1) + ' dari ' + langkah.length;
+      document.getElementById('judul').textContent = langkah[i].judul;
+      document.getElementById('deskripsi').textContent = langkah[i].deskripsi;
+      Array.from(bar.children).forEach(function (kotak, n) {
+        kotak.className = n <= i ? 'aktif' : '';
+      });
+
+      if (hls) { hls.destroy(); }
+      if (Hls.isSupported()) {
+        hls = new Hls();
+        hls.loadSource(langkah[i].src);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.LEVEL_SWITCHED, function (e, data) {
+          info.textContent = hls.levels[data.level].height + 'p';
+        });
+      } else {
+        video.src = langkah[i].src;
+      }
+      if (putarOtomatis) { video.play(); }
+    }
+
+    document.getElementById('btnBerikutnya').onclick = function () {
+      if (sekarang < langkah.length - 1) { muatLangkah(sekarang + 1, true); }
+    };
+    document.getElementById('btnSebelumnya').onclick = function () {
+      if (sekarang > 0) { muatLangkah(sekarang - 1, true); }
+    };
+    document.getElementById('btnUlang').onclick = function () {
+      video.currentTime = 0;
+      video.play();
+    };
+
+    video.addEventListener('ended', function () {
+      if (sekarang < langkah.length - 1) { muatLangkah(sekarang + 1, true); }
+    });
+
+    muatLangkah(0, false);
+  </script>
+</body>
+</html>
