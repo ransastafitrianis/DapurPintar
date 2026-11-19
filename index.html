@@ -7,6 +7,7 @@
   <style>
     body { font-family: sans-serif; max-width: 680px; margin: 20px auto; padding: 0 12px; }
     video { width: 100%; background: #000; }
+    .sembunyi { display: none; }
     button { padding: 10px 16px; font-size: 16px; margin-right: 8px; }
     .bar { display: flex; gap: 6px; margin: 12px 0; }
     .bar div { flex: 1; height: 6px; background: #ccc; }
@@ -17,7 +18,11 @@
 </head>
 <body>
   <h2>Nasi Goreng Ala Solaria</h2>
-  <div class="wrap"><video id="video" controls></video><div class="wm" id="wm"></div></div>
+  <div class="wrap">
+    <video id="v0" controls></video>
+    <video id="v1" controls class="sembunyi"></video>
+    <div class="wm" id="wm"></div>
+  </div>
   <div class="bar" id="bar"></div>
   <p id="nomor">-</p>
   <h3 id="judul">-</h3>
@@ -41,13 +46,41 @@
       { judul: 'Sajikan', deskripsi: 'Pindahkan ke piring saji. Nasi goreng siap disajikan.', src: 'hls_langkah7/master.m3u8' }
     ];
 
-    const video = document.getElementById('video');
     const info = document.getElementById('info');
-    let hls = null;
+    const bar = document.getElementById('bar');
+    const videos = [document.getElementById('v0'), document.getElementById('v1')];
+    const players = [null, null];
+    const isi = [-1, -1];
+    let aktif = 0;
     let sekarang = 0;
 
-    const bar = document.getElementById('bar');
     langkah.forEach(function () { bar.appendChild(document.createElement('div')); });
+
+    function mainkan(v) {
+      const p = v.play();
+      if (p) { p.catch(function () {}); }
+    }
+
+    function siapkan(slot, i) {
+      if (players[slot]) { players[slot].destroy(); players[slot] = null; }
+      isi[slot] = i;
+      if (Hls.isSupported()) {
+        const h = new Hls({ maxBufferLength: 8, maxMaxBufferLength: 8 });
+        let jumlah = 0;
+        h.on(Hls.Events.FRAG_BUFFERED, function () {
+         jumlah++;
+        if (slot !== aktif && jumlah >= 2) { h.stopLoad(); }
+      });
+        h.loadSource(langkah[i].src);
+        h.attachMedia(videos[slot]);
+        h.on(Hls.Events.LEVEL_SWITCHED, function (e, data) {
+          if (slot === aktif) { info.textContent = h.levels[data.level].height + 'p'; }
+        });
+        players[slot] = h;
+      } else {
+        videos[slot].src = langkah[i].src;
+      }
+    }
 
     function muatLangkah(i, putarOtomatis) {
       sekarang = i;
@@ -59,18 +92,29 @@
         kotak.className = n <= i ? 'aktif' : '';
       });
 
-      if (hls) { hls.destroy(); }
-      if (Hls.isSupported()) {
-        hls = new Hls();
-        hls.loadSource(langkah[i].src);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.LEVEL_SWITCHED, function (e, data) {
-          info.textContent = hls.levels[data.level].height + 'p';
-        });
-      } else {
-        video.src = langkah[i].src;
+      videos[aktif].pause();
+
+      let slot;
+      if (isi[0] === i) { slot = 0; }
+      else if (isi[1] === i) { slot = 1; }
+      else { slot = 1 - aktif; siapkan(slot, i); }
+
+      videos[aktif].classList.add('sembunyi');
+      aktif = slot;
+      if (players[aktif]) { players[aktif].startLoad(-1); }
+      videos[aktif].classList.remove('sembunyi');
+
+      const h = players[aktif];
+      if (h && h.currentLevel >= 0 && h.levels[h.currentLevel]) {
+        info.textContent = h.levels[h.currentLevel].height + 'p';
       }
-      if (putarOtomatis) { video.play(); }
+      if (putarOtomatis) { mainkan(videos[aktif]); }
+
+      const berikut = i + 1;
+      if (berikut < langkah.length && isi[1 - aktif] !== berikut) {
+        console.log('Prefetch langkah ' + (berikut + 1));
+        siapkan(1 - aktif, berikut);
+      }
     }
 
     document.getElementById('btnBerikutnya').onclick = function () {
@@ -80,24 +124,27 @@
       if (sekarang > 0) { muatLangkah(sekarang - 1, true); }
     };
     document.getElementById('btnUlang').onclick = function () {
-      video.currentTime = 0;
-      video.play();
+      videos[aktif].currentTime = 0;
+      mainkan(videos[aktif]);
     };
 
-    video.addEventListener('ended', function () {
-      if (sekarang < langkah.length - 1) { muatLangkah(sekarang + 1, true); }
+    videos.forEach(function (v) {
+      v.addEventListener('ended', function () {
+        if (v === videos[aktif] && sekarang < langkah.length - 1) { muatLangkah(sekarang + 1, true); }
+      });
     });
 
     const idPengguna = 'user_0421';
-const wm = document.getElementById('wm');
-function pindahWatermark() {
-  const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  wm.textContent = idPengguna + ' · ' + jam;
-  wm.style.left = Math.floor(Math.random() * 60) + '%';
-  wm.style.top = Math.floor(Math.random() * 70) + '%';
-}
-pindahWatermark();
-setInterval(pindahWatermark, 5000);
+    const wm = document.getElementById('wm');
+    function pindahWatermark() {
+      const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      wm.textContent = idPengguna + ' \u00b7 ' + jam;
+      wm.style.left = Math.floor(Math.random() * 60) + '%';
+      wm.style.top = Math.floor(Math.random() * 70) + '%';
+    }
+    pindahWatermark();
+    setInterval(pindahWatermark, 5000);
+
     muatLangkah(0, false);
   </script>
 </body>
