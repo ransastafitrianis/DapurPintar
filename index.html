@@ -11,11 +11,13 @@
     .bar { display: flex; gap: 6px; margin: 12px 0; }
     .bar div { flex: 1; height: 6px; background: #ccc; }
     .bar div.aktif { background: #e8590c; }
+    .wrap { position: relative; }
+    .wm { position: absolute; color: rgba(255,255,255,0.75); background: rgba(0,0,0,0.35); padding: 2px 8px; font-size: 14px; border-radius: 4px; pointer-events: none; }
   </style>
 </head>
 <body>
   <h2>Nasi Goreng Ala Solaria</h2>
-  <video id="video" controls></video>
+  <div class="wrap"><video id="video" controls></video><div class="wm" id="wm"></div></div>
   <div class="bar" id="bar"></div>
   <p id="nomor">-</p>
   <h3 id="judul">-</h3>
@@ -86,6 +88,16 @@
       if (sekarang < langkah.length - 1) { muatLangkah(sekarang + 1, true); }
     });
 
+    const idPengguna = 'user_0421';
+const wm = document.getElementById('wm');
+function pindahWatermark() {
+  const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  wm.textContent = idPengguna + ' · ' + jam;
+  wm.style.left = Math.floor(Math.random() * 60) + '%';
+  wm.style.top = Math.floor(Math.random() * 70) + '%';
+}
+pindahWatermark();
+setInterval(pindahWatermark, 5000);
     muatLangkah(0, false);
   </script>
 </body>
