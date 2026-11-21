@@ -1,0 +1,9 @@
+[
+  {"title": "Siapkan bahan",  "description": "Potong ayam dan bakso ikan, kupas udang, parut bawang merah dan bawang putih.", "start": 94,  "end": 159, "cook_seconds": 0},
+  {"title": "Tumis isian",    "description": "Api besar, tumis ayam dan udang, masukkan bakso ikan, lalu sisihkan.",         "start": 159, "end": 212, "cook_seconds": 0},
+  {"title": "Orak-arik telur","description": "Orak-arik telur sampai kering, masukkan bawang merah dan putih, tumis hingga wangi.", "start": 212, "end": 265, "cook_seconds": 0},
+  {"title": "Campur isian",   "description": "Masukkan kecap ikan, bakso, udang, ayam, cabai, daun bawang.",                "start": 265, "end": 318, "cook_seconds": 0},
+  {"title": "Masukkan nasi", "description": "Masukkan nasi dan semua bumbu, aduk sampai rata.",                              "start": 318, "end": 371, "cook_seconds": 0},
+  {"title": "Finishing",      "description": "Tambahkan daun bawang hijau dan margarin, aduk, lalu matikan api.",           "start": 371, "end": 423, "cook_seconds": 0},
+  {"title": "Sajikan",        "description": "Pindahkan ke piring saji. Nasi goreng siap disajikan.",                        "start": 423, "end": 520, "cook_seconds": 0}
+]
