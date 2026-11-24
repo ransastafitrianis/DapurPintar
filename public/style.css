@@ -5,7 +5,7 @@
   --ink:#231f1c;     /* warna teks */
   --mute:#7a716a;    /* teks sekunder */
   --red:#D94E28;     /* tombol utama / aksen */
-  --amber:#f5b82e;   /* aksen kuning */
+  --amber:#ffe9b8;   /* aksen kuning */
   --green:#3A6B4C;
   --line:#f1e6d3;    /* garis tepi */
   --soft:#fff3d6;    /* latar tag */
@@ -47,13 +47,13 @@ h2{font-size:24px;margin:0 0 14px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;display:inline-block}
-.chip.on{background:var(--red);color:#fff;border-color:var(--red)}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
 .ctl{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
 .err{background:#ffe4e1;color:#3A6B4C;padding:10px 12px;border-radius:10px;font-size:13px;margin-top:12px}
 /* ===== Beranda ===== */
 .hero{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center;margin-bottom:44px}
 .aksen{color:var(--red)}
-.today{background:linear-gradient(135deg,#ffe6da,#fff0c2);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:6px}
+.today{background:linear-gradient(135deg,#FDE68A,#FDE68A);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:6px}
 .today .pic{font-size:80px;text-align:center;padding:14px 0}
 .today h3{margin:0;font-size:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
