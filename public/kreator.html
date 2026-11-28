@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kreator - DapurPintar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<!-- Warna, font, navbar, dan tombol memakai style.css yang sama dengan halaman utama -->
+<link rel="stylesheet" href="style.css">
+<style>
+/* Hanya komponen khusus halaman Kreator. Warna tetap dari variabel di style.css. */
+main#app { max-width: 760px; }
+main h1 { font-size: clamp(24px, 4vw, 32px); margin-bottom: 14px; }
+main h2 { font-size: 18px; margin: 22px 0 8px; }
+.btn.red { background: var(--red); }
+.btn.sm { width: auto; margin-top: 0; padding: 7px 16px; font-size: 13px; }
+.form button.btn.amber { width: 100%; margin-top: 12px; }
+.err { color: #b3261e; }
+.redup { color: var(--mute); font-size: 13px; }
+.kartu { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; }
+.baris { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: center; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.stat { display: flex; flex-direction: column; margin: 0; background: var(--soft); border-color: #f5dc9a; }
+.stat b { font-size: 26px; color: var(--red); }
+.badge { padding: 2px 10px; font-size: 12px; font-weight: 700; border-radius: 99px; background: var(--line); }
+.badge.ready { background: #d8efd9; color: #1d5e2a; }
+.badge.processing, .badge.pending { background: var(--amber); color: var(--ink); }
+.badge.failed { background: #f8d7d4; color: #8a1c14; }
+.form.wide { max-width: none; margin: 0; }
+.langkah input { margin: 0 0 8px; }
+.langkah .baris { margin-bottom: 8px; }
+.prog { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 10px 0 4px; }
+.prog div { height: 100%; width: 0; background: var(--red); transition: width .3s; }
+.wrap { position: relative; margin: 8px 0; }
+.wrap video { display: block; width: 100%; background: #201d1a; border-radius: 18px; }
+.wmk { position: absolute; padding: 2px 8px; font-size: 12px; color: rgba(255, 255, 255, .85); background: rgba(0, 0, 0, .4); border-radius: 6px; pointer-events: none; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="logo" href="/">🍅 <span>DapurPintar</span></a>
+  <nav class="links">
+    <a href="/">Beranda</a>
+    <a href="#/">Dashboard</a>
+    <a href="#/unggah">Unggah</a>
+    <a href="#/profil">Profil</a>
+  </nav>
+  <div class="auth" id="auth"></div>
+</header>
+<main id="app"></main>
+<footer>© 2026 DapurPintar · Tutorial memasak berbasis video dengan optimasi kompresi dan distribusi multimedia.</footer>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script src="kreator.js"></script>
+</body>
+</html>

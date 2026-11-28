@@ -37,7 +37,7 @@ function setSession(d) {
 }
 function logout(go = true) {
   S.token = null; S.user = null; localStorage.removeItem('dp_token'); localStorage.removeItem('dp_user');
-  if (go) location.hash = '#/';
+    if (go) { if (location.hash === '#/' || location.hash === '') route(); else location.hash = '#/'; }
 }
 const needLogin = () => { if (!S.user) { location.hash = '#/login'; return true; } return false; };
 

@@ -171,8 +171,12 @@ app.post('/api/history/:id', auth, (req, res) => {
     ON CONFLICT(user_id, recipe_id) DO UPDATE SET viewed_at = CURRENT_TIMESTAMP`).run(req.uid, req.params.id);
   res.status(201).json({ ok: true });
 });
+<<<<<<< HEAD
 // ---------- Media & video statis ----------
 app.use('/media', express.static(path.join(__dirname, 'media')));
+=======
+require('./creator')(app);
+>>>>>>> 29603fb11e141c96aca0951e0bea6ec612534b3d
 // ---------- Frontend statis ----------
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint tidak ada' }));
