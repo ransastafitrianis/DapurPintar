@@ -53,16 +53,17 @@ h2{font-size:24px;margin:0 0 14px}
 /* ===== Beranda ===== */
 .hero{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center;margin-bottom:44px}
 .aksen{color:var(--red)}
-.today{background:linear-gradient(135deg,#ffe6da,#fff0c2);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:6px}
-.today .pic{font-size:80px;text-align:center;padding:14px 0}
-.today h3{margin:0;font-size:20px}
+.today{background:linear-gradient(135deg,#FDE68A,#FDE68A);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:6px}
+.today .pic{height:150px;width:100%;border-radius:16px;overflow:hidden;position:relative;display:grid;place-items:center;font-size:80px;padding:0;margin-top:2px}
+.today h3{margin:4px 0 0;font-size:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
 .rc{background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
-.rc .pic{height:130px;display:grid;place-items:center;font-size:52px}
-.rc .bd{padding:14px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.rc .pic{height:148px;width:100%;overflow:hidden;position:relative;display:grid;place-items:center;font-size:52px;flex-shrink:0}
+.rc .bd{padding:14px 16px;display:flex;flex-direction:column;gap:8px;flex:1;position:relative;z-index:1;background:var(--card)}
 .rc h3{margin:0;font-size:16px}
 .rc p{margin:0;font-size:13px;color:var(--mute);line-height:1.5}
 .rc .ft{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.pic img,.art img{width:100%;height:100%;object-fit:cover;object-position:center 15%;display:block}
 .search{width:100%;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:#fff;margin:6px 0 20px}
 /* ===== Form ===== */
 .form{max-width:400px;margin:20px auto}
@@ -74,7 +75,7 @@ h2{font-size:24px;margin:0 0 14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* ===== Detail & mode masak ===== */
 .detail{display:grid;grid-template-columns:1fr 1.1fr;gap:24px;margin-top:14px}
-.detail .art{border-radius:20px;display:grid;place-items:center;font-size:110px;min-height:300px}
+.detail .art{border-radius:20px;overflow:hidden;position:relative;display:grid;place-items:center;font-size:110px;height:320px}
 .ing{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 20px}
 .ing span{background:#faf4e8;border-radius:8px;padding:8px 10px;font-size:13px}
 .cook{display:grid;grid-template-columns:1.8fr 1fr;gap:20px;margin-top:14px}

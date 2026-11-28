@@ -4,6 +4,22 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS = ['Semua', 'Lauk Utama', 'Sarapan', 'Berkuah', 'Gorengan', 'Tumis'];
 
+// Sesuaikan nama file foto di folder public/images/ jika ekstensinya .png atau .webp
+const RECIPE_PHOTOS = {
+  'nasi goreng kampung': '/images/nasi-goreng-kampung.jpg',
+  'tumis kangkung bawang putih': '/images/tumis-kangkung-bawang-putih.jpg',
+  'ayam teriyaki': '/images/ayam-teriyaki.jpg',
+};
+
+function recipePic(r, cls = '') {
+  const src = RECIPE_PHOTOS[String(r?.title || '').trim().toLowerCase()];
+  const em = `<span class="em">${esc(r?.emoji || '🍳')}</span>`;
+  if (!src) return em;
+  const hiddenEm = `<span class="em" style="display:none">${esc(r?.emoji || '🍳')}</span>`;
+  const onErr = `this.remove();const nxt=this.parentElement.querySelector('.em');if(nxt)nxt.style.display='';`;
+  return `<img src="${esc(src)}" alt="${esc(r?.title || '')}" class="${cls}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="${onErr}">${hiddenEm}`;
+}
+
 async function api(path, opt = {}) {
   const r = await fetch('/api' + path, {
     ...opt,
@@ -29,7 +45,7 @@ const needLogin = () => { if (!S.user) { location.hash = '#/login'; return true;
 function nav(active, q) {
   const l = (h, t, k) => `<a href="${h}" class="${active === k ? 'on' : ''}">${t}</a>`;
   $('#nav').innerHTML = `
-    <a class="logo" href="#/"><i>🍅</i><span>Dapur<b>Pintar</b></span>
+    <a class="logo" href="#/"><i>🍅</i><span>Dapur<b>Pintar</b></span></a>
     <form class="sf" id="sf"><input id="sq" placeholder="Cari resep, mis. kangkung, ayam..." aria-label="Cari resep"></form>
     <nav class="links">${l('#/', 'Beranda', 'home')}${l('#/recipes', 'Jelajahi Resep', 'recipes')}${l('#/collection', 'Koleksi', 'collection')}${l('#/plan', 'Rencana Menu', 'plan')}${l('#/add', '+ Resep', 'add')}</nav>
     <div class="auth">${S.user
@@ -41,7 +57,7 @@ function nav(active, q) {
 }
 
 const card = r => `<article class="rc">
-  <div class="pic" style="background:${esc(r.color)}">${esc(r.emoji)}</div>
+  <div class="pic" style="background:${esc(r.color)}">${recipePic(r)}</div>
   <div class="bd"><div class="meta">${r.minutes} menit · ${r.stepCount} langkah video</div>
     <h3>${esc(r.title)}</h3><p>${esc(r.description)}</p>
     <div class="ft"><span class="tag">${esc(r.category)}</span><a class="more" href="#/recipe/${r.id}">Lihat resep →</a></div></div></article>`;
@@ -64,7 +80,7 @@ V.home = async () => {
       <p class="lead">DapurPintar membantumu memasak lewat klip video singkat per langkah. Tonton bagian yang dibutuhkan, ulangi tanpa mencari durasi manual, dan lanjutkan memasak dengan nyaman.</p>
       <div class="ctl"><a class="btn" href="#/recipes">Jelajahi resep</a>${S.user ? '<a class="btn ghost" href="#/add">+ Tulis resepmu</a>' : '<a class="btn ghost" href="#/register">Buat akun</a>'}</div>
     </div>${rec ? `<aside class="today"><span class="meta"><b>Rekomendasi menu hari ini</b></span>
-      <div class="pic">${esc(rec.emoji)}</div><h3>${esc(rec.title)}</h3>
+      <div class="pic">${recipePic(rec)}</div><h3>${esc(rec.title)}</h3>
       <p class="meta">${rec.minutes} menit · ${esc(rec.category)} · ${rec.stepCount} langkah</p>
       <div class="ctl"><a class="btn" href="#/recipe/${rec.id}">Lihat resep →</a><button class="btn amber" id="td">+ Menu hari ini</button></div></aside>` : ''}</section>
     <h2>Resep yang bisa kamu coba</h2>
@@ -105,7 +121,7 @@ V.recipe = async id => {
   if (S.user) fav = (await api('/favorites/ids')).includes(r.id);
   const mine = S.user && r.userId === S.user.id;
   $('#app').innerHTML = `<a class="back" href="#/recipes">← Kembali ke resep</a>
-    <div class="detail"><div class="art" style="background:${esc(r.color)}">${esc(r.emoji)}</div>
+    <div class="detail"><div class="art" style="background:${esc(r.color)}">${recipePic(r)}</div>
     <div class="panel"><span class="tag">${esc(r.category)}</span><h1 style="font-size:30px;margin-top:10px">${esc(r.title)}</h1>
       <p class="lead">${esc(r.description)}</p><p class="meta">${r.minutes} menit · ${esc(r.level)} · ${r.steps.length} langkah · oleh ${esc(r.author)}</p>
       <h2 style="font-size:17px">Bahan-bahan</h2><div class="ing">${r.ingredients.map(i => `<span>✓ ${esc(i)}</span>`).join('')}</div>
@@ -127,42 +143,182 @@ V.recipe = async id => {
 };
 
 /* ===== Mode masak ===== */
+function slugifyTitle(title) {
+  return String(title || 'resep')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function parseTimeRangeToSeconds(timeStr) {
+  if (!timeStr || typeof timeStr !== 'string') return null;
+  const parts = timeStr.split('-').map(x => x.trim());
+  if (parts.length !== 2) return null;
+  const toSec = s => {
+    const segs = s.split(':').map(Number);
+    if (segs.some(Number.isNaN)) return null;
+    if (segs.length === 2) return segs[0] * 60 + segs[1];
+    if (segs.length === 3) return segs[0] * 3600 + segs[1] * 60 + segs[2];
+    return null;
+  };
+  const start = toSec(parts[0]);
+  const end = toSec(parts[1]);
+  if (start === null || end === null || end <= start) return null;
+  return { start, end };
+}
+
+function videoCandidateUrls(r, stepIndex, quality) {
+  const step = (r.steps && r.steps[stepIndex]) || {};
+  if (step.videoUrl) return [step.videoUrl];
+  if (r.videoUrl) return [r.videoUrl];
+  const slug = slugifyTitle(r.title);
+  const n = stepIndex + 1;
+  return [
+    `/media/${slug}_step${n}_${quality}p.mp4`,
+    `/media/${slug}_${quality}p.mp4`,
+    `/media/${slug}_step${n}.mp4`,
+    `/media/${slug}.mp4`,
+    `/media/nasi_goreng_kampung_${quality}p.mp4`,
+    `/media/nasi_goreng_kampung.mp4`
+  ];
+}
+
 V.cook = async id => {
   const r = await api('/recipes/' + id);
   if (S.user) api('/history/' + id, { method: 'POST' }).catch(() => {});
-  let i = 0, p = 0, q = 480;
+  let i = 0, p = 0, q = 480, usingRealVideo = false;
   const mb = () => ({ 360: 2, 480: 3, 720: 6 }[q]);
   $('#app').innerHTML = `<a class="back" href="#/recipe/${r.id}">← Kembali ke detail resep</a>
     <h1 style="font-size:32px">${esc(r.title)}</h1><p class="lead">Ikuti klip yang sedang aktif. Langkah berikutnya akan dimuat saat dibutuhkan.</p>
     <div class="cook"><div>
       <div class="screen"><div class="top"><span id="ct"></span>
         <select id="ql" aria-label="Kualitas video"><option value="360">360p · Hemat</option><option value="480" selected>480p · Standar</option><option value="720">720p · HD</option></select></div>
-        <div class="mid"><div class="e">${esc(r.emoji)}</div><h2 id="st"></h2><div id="sx" style="opacity:.8;font-size:14px"></div></div>
+        <video id="vid" controls playsinline style="width:100%;max-height:360px;background:#000;border-radius:12px;display:none"></video>
+        <div class="mid" id="simBox"><div class="e">${esc(r.emoji)}</div><h2 id="st"></h2><div id="sx" style="opacity:.8;font-size:14px"></div></div>
         <div class="bar"><div id="pb"></div></div><div class="wm" id="wm"></div></div>
       <div class="ctl"><button class="btn ghost" id="pv">← Sebelumnya</button><span style="flex:1"></span>
         <button class="btn ghost" id="rp">↻ Ulangi klip</button><button class="btn" id="nx">Langkah berikutnya →</button></div>
       <div class="data" id="dt"></div></div>
       <aside class="panel"><span class="meta">Daftar tahapan</span><h2 style="font-size:18px">Langkah memasak</h2><div class="steps" id="sl"></div></aside></div>`;
+
+  const vid = $('#vid');
+  const simBox = $('#simBox');
+
+  const updateWatermark = () => {
+    $('#wm').textContent = `DapurPintar · User: ${S.user ? S.user.name : 'Guest'} · ${new Date().toLocaleTimeString('id-ID')}`;
+  };
+
+  const loadStepMedia = async stepIndex => {
+    const step = r.steps[stepIndex] || {};
+    const candidates = videoCandidateUrls(r, stepIndex, q);
+    const range = parseTimeRangeToSeconds(step.time);
+
+    for (const url of candidates) {
+      try {
+        const head = await fetch(url, { method: 'HEAD' });
+        if (head.ok) {
+          usingRealVideo = true;
+          vid.style.display = 'block';
+          simBox.style.display = 'none';
+          if (vid.getAttribute('src') !== url) {
+            vid.src = url;
+            vid.load();
+          }
+          vid.onloadedmetadata = () => {
+            if (range && range.start < vid.duration) {
+              vid.currentTime = range.start;
+            } else {
+              vid.currentTime = 0;
+            }
+            vid.play().catch(() => {});
+          };
+          if (vid.readyState >= 1) {
+            vid.currentTime = (range && range.start < vid.duration) ? range.start : 0;
+            vid.play().catch(() => {});
+          }
+          return;
+        }
+      } catch {}
+    }
+
+    usingRealVideo = false;
+    vid.pause();
+    vid.removeAttribute('src');
+    vid.style.display = 'none';
+    simBox.style.display = '';
+  };
+
   const draw = () => {
     const s = r.steps[i];
     $('#ct').textContent = `LANGKAH ${i + 1} DARI ${r.steps.length}`;
     $('#st').textContent = s.title; $('#sx').textContent = s.text;
     $('#pv').disabled = i === 0;
     $('#nx').textContent = i === r.steps.length - 1 ? 'Selesai ✓' : 'Langkah berikutnya →';
-    $('#dt').innerHTML = `<b>Penggunaan data (simulasi)</b><br>Kualitas ${q}p · estimasi ${mb()} MB untuk klip ini.`;
+    $('#dt').innerHTML = `<b>Penggunaan data (${usingRealVideo ? 'file /media' : 'simulasi'})</b><br>Kualitas ${q}p · estimasi ${mb()} MB untuk klip ini.`;
     $('#sl').innerHTML = r.steps.map((x, k) => `<button class="step ${k === i ? 'on' : ''}" data-k="${k}"><b class="n">${k + 1}</b><span><b>${esc(x.title)}</b><small>${esc(x.time)} · Klip ${k + 1}</small></span></button>`).join('');
+    updateWatermark();
   };
+
   const tick = () => {
-    p = Math.min(100, p + 2); $('#pb').style.width = p + '%';
-    $('#wm').textContent = `DapurPintar · User: ${S.user ? S.user.name : 'Guest'} · ${new Date().toLocaleTimeString('id-ID')}`;
+    updateWatermark();
+    if (!usingRealVideo) {
+      p = Math.min(100, p + 2);
+      $('#pb').style.width = p + '%';
+    }
   };
-  const go = k => { i = k; p = 0; draw(); };
+
+  vid.ontimeupdate = () => {
+    if (!usingRealVideo || !vid.duration) return;
+    const step = r.steps[i] || {};
+    const range = parseTimeRangeToSeconds(step.time);
+    if (range && range.end > range.start && range.end <= vid.duration) {
+      const pct = Math.max(0, Math.min(100, ((vid.currentTime - range.start) / (range.end - range.start)) * 100));
+      $('#pb').style.width = pct + '%';
+      if (vid.currentTime >= range.end) {
+        vid.pause();
+      }
+    } else {
+      const pct = Math.max(0, Math.min(100, (vid.currentTime / vid.duration) * 100));
+      $('#pb').style.width = pct + '%';
+    }
+  };
+
+  vid.onended = () => {
+    $('#pb').style.width = '100%';
+  };
+
+  const go = async k => {
+    if (k < 0 || k >= r.steps.length) return;
+    i = k;
+    p = 0;
+    $('#pb').style.width = '0%';
+    draw();
+    await loadStepMedia(i);
+    draw();
+  };
+
   $('#pv').onclick = () => go(i - 1);
   $('#nx').onclick = () => i < r.steps.length - 1 ? go(i + 1) : (location.hash = '#/recipe/' + r.id);
-  $('#rp').onclick = () => go(i);
-  $('#ql').onchange = e => { q = +e.target.value; draw(); };
+  $('#rp').onclick = async () => {
+    if (usingRealVideo) {
+      const step = r.steps[i] || {};
+      const range = parseTimeRangeToSeconds(step.time);
+      vid.currentTime = range ? range.start : 0;
+      vid.play().catch(() => {});
+    } else {
+      go(i);
+    }
+  };
+  $('#ql').onchange = async e => {
+    q = +e.target.value;
+    draw();
+    await loadStepMedia(i);
+    draw();
+  };
   $('#sl').onclick = e => { const b = e.target.closest('.step'); if (b) go(+b.dataset.k); };
-  draw(); S.timer = setInterval(tick, 200);
+
+  await go(0);
+  S.timer = setInterval(tick, 200);
 };
 
 /* ===== Koleksi: favorit, riwayat, resepku ===== */
