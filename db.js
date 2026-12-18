@@ -51,6 +51,159 @@ CREATE TABLE IF NOT EXISTS menu_plan (
 if (!db.prepare('PRAGMA table_info(recipes)').all().some(c => c.name === 'user_id'))
   db.exec('ALTER TABLE recipes ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL');
 
+
+// Menu final Pancake/Soto/Tempe (18 Des 2026): perbarui resep bawaan yang masih
+// versi awal (4 langkah) di database yang sudah jalan, tanpa menghapus database.
+const MENU_FINAL = {
+  "Pancake Lembut": {
+    "description": "Pancake lembut (6 keping kecil) untuk sarapan atau camilan, disajikan dengan mentega dan madu atau potongan buah.",
+    "minutes": 20,
+    "ingredients": [
+      "150 g tepung terigu",
+      "1 sdt baking powder",
+      "2 sdm gula pasir",
+      "¼ sdt garam",
+      "1 butir telur",
+      "180 ml susu cair",
+      "2 sdm mentega cair",
+      "½ sdt vanila",
+      "Madu / buah untuk topping"
+    ],
+    "steps": [
+      {
+        "title": "Siapkan bahan",
+        "text": "Siapkan tepung, telur, susu, dan mentega cair.",
+        "time": "00:00-00:15"
+      },
+      {
+        "title": "Campur bahan kering",
+        "text": "Aduk tepung, baking powder, gula, dan garam hingga rata.",
+        "time": "00:15-00:35"
+      },
+      {
+        "title": "Campur adonan",
+        "text": "Kocok telur, susu, mentega cair, dan vanila, tuang ke bahan kering, aduk seperlunya saja (jangan overmix), diamkan 5 menit.",
+        "time": "00:35-01:05"
+      },
+      {
+        "title": "Panggang pancake",
+        "text": "Tuang 1 sendok sayur adonan ke wajan anti lengket api kecil, balik saat muncul gelembung di permukaan, panggang sisi satunya ±1 menit.",
+        "time": "01:05-01:40"
+      },
+      {
+        "title": "Sajikan",
+        "text": "Tumpuk pancake, beri mentega dan madu atau buah.",
+        "time": "01:40-01:55"
+      }
+    ]
+  },
+  "Soto Ayam": {
+    "description": "Soto ayam kuah kuning (4 porsi) dengan suwiran ayam, soun, tauge, dan telur rebus, dilengkapi bawang goreng, jeruk nipis, dan sambal.",
+    "minutes": 45,
+    "ingredients": [
+      "500 g ayam (dada/paha)",
+      "1,5 liter air",
+      "6 siung bawang merah",
+      "4 siung bawang putih",
+      "3 butir kemiri",
+      "2 cm kunyit",
+      "2 cm jahe",
+      "2 batang serai, geprek",
+      "3 lembar daun jeruk",
+      "2 cm lengkuas, geprek",
+      "Garam, gula, dan merica secukupnya",
+      "50 g soun, seduh air panas",
+      "100 g tauge, seduh sebentar",
+      "2 butir telur rebus",
+      "Daun bawang, seledri, dan bawang goreng",
+      "Jeruk nipis dan sambal untuk pelengkap"
+    ],
+    "steps": [
+      {
+        "title": "Rebus ayam",
+        "text": "Rebus ayam dalam 1,5 liter air hingga empuk, angkat ayamnya, saring kaldunya.",
+        "time": "00:00-00:30"
+      },
+      {
+        "title": "Haluskan bumbu",
+        "text": "Haluskan bawang merah, bawang putih, kemiri, kunyit, dan jahe.",
+        "time": "00:30-00:55"
+      },
+      {
+        "title": "Tumis bumbu",
+        "text": "Tumis bumbu halus bersama serai, daun jeruk, dan lengkuas hingga harum dan matang.",
+        "time": "00:55-01:20"
+      },
+      {
+        "title": "Buat kuah soto",
+        "text": "Masukkan tumisan bumbu ke kaldu, bumbui garam, gula, dan merica, masak ±15 menit agar meresap.",
+        "time": "01:20-01:45"
+      },
+      {
+        "title": "Suwir ayam & siapkan pelengkap",
+        "text": "Suwir ayam, seduh soun dan tauge, iris daun bawang dan seledri.",
+        "time": "01:45-02:05"
+      },
+      {
+        "title": "Sajikan",
+        "text": "Tata soun, tauge, dan suwiran ayam di mangkuk, siram kuah panas, beri telur rebus, bawang goreng, dan perasan jeruk nipis.",
+        "time": "02:05-02:25"
+      }
+    ]
+  },
+  "Tempe Goreng Tepung": {
+    "description": "Tempe goreng tepung renyah (1 papan tempe) dengan adonan tepung berbumbu ketumbar dan daun bawang, enak dimakan hangat dengan cabai rawit atau sambal kecap.",
+    "minutes": 20,
+    "ingredients": [
+      "1 papan tempe (±300 g)",
+      "100 g tepung terigu",
+      "2 sdm tepung beras",
+      "1 sdm tepung maizena",
+      "2 siung bawang putih, haluskan",
+      "1 sdt ketumbar bubuk",
+      "½ sdt kunyit bubuk",
+      "1 sdt garam",
+      "½ sdt kaldu bubuk",
+      "1 batang daun bawang, iris tipis",
+      "±150 ml air es",
+      "Minyak untuk menggoreng"
+    ],
+    "steps": [
+      {
+        "title": "Iris tempe",
+        "text": "Iris tempe tipis-tipis agar renyah, jangan terlalu tebal.",
+        "time": "00:00-00:15"
+      },
+      {
+        "title": "Campur tepung kering",
+        "text": "Campur terigu, tepung beras, maizena, ketumbar, kunyit, garam, dan kaldu bubuk.",
+        "time": "00:15-00:35"
+      },
+      {
+        "title": "Buat adonan",
+        "text": "Masukkan bawang putih halus dan daun bawang, tuang air es sedikit demi sedikit hingga adonan kentalnya pas (tidak terlalu encer).",
+        "time": "00:35-01:00"
+      },
+      {
+        "title": "Celup dan goreng",
+        "text": "Celupkan tempe ke adonan, goreng di minyak panas api sedang hingga kuning keemasan dan renyah.",
+        "time": "01:00-01:35"
+      },
+      {
+        "title": "Tiriskan dan sajikan",
+        "text": "Tiriskan di atas tisu dapur, sajikan hangat dengan cabai rawit atau sambal kecap.",
+        "time": "01:35-01:50"
+      }
+    ]
+  }
+};
+for (const [title, m] of Object.entries(MENU_FINAL)) {
+  const r = db.prepare('SELECT id, steps FROM recipes WHERE title = ? AND user_id IS NULL').get(title);
+  if (r && JSON.parse(r.steps).length === 4)
+    db.prepare('UPDATE recipes SET description = ?, minutes = ?, ingredients = ?, steps = ? WHERE id = ?')
+      .run(m.description, m.minutes, JSON.stringify(m.ingredients), JSON.stringify(m.steps), r.id);
+}
+
 if (db.prepare('SELECT COUNT(*) c FROM recipes').get().c === 0) {
   const ins = db.prepare(`INSERT INTO recipes (title,description,category,emoji,color,minutes,level,ingredients,steps)
     VALUES (?,?,?,?,?,?,?,?,?)`);
@@ -75,12 +228,21 @@ if (db.prepare('SELECT COUNT(*) c FROM recipes').get().c === 0) {
        ['Panggang chicken teriyaki', 'Panaskan sedikit minyak lalu masak ayam hingga kecokelatan di semua sisi, tambahkan air dan saus teriyaki, tutup dan masak 5 menit di api sedang, beri mentega sesaat.', '03:45-05:45'],
        ['Tumis chicken teriyaki', 'Iris bawang putih, bawang bombai tebal, dan potong ayam; tumis bawang putih lalu ayam di api besar hingga sedikit kecokelatan, masukkan bawang bombai, saus teriyaki, dan mentega.', '05:45-07:22'],
        ['Hidangan siap dan serving', 'Sajikan chicken teriyaki hangat bersama nasi putih, brokoli rebus, dan taburan wijen putih.', '07:22-08:30']]],
-    ['Pancake Lembut', 'Pancake lembut untuk sarapan atau camilan dengan bahan sederhana.', 'Sarapan', '🥞', '#fff0c2', 25, 'Mudah',
-      ['150 g tepung terigu', '1 butir telur', '200 ml susu', '1 sdt baking powder', '2 sdm gula', 'Mentega'],
-      [['Campur kering', 'Aduk tepung, gula, dan baking powder.', '00:00-00:20'],
-       ['Campur basah', 'Kocok telur dan susu, tuang ke adonan kering.', '00:20-00:45'],
-       ['Panggang', 'Tuang adonan ke wajan, balik saat muncul gelembung.', '00:45-01:15'],
-       ['Sajikan', 'Tumpuk dan beri mentega atau madu.', '01:15-01:30']]],
+    ['Pancake Lembut', 'Pancake lembut (6 keping kecil) untuk sarapan atau camilan, disajikan dengan mentega dan madu atau potongan buah.', 'Sarapan', '🥞', '#fff0c2', 20, 'Mudah',
+      ['150 g tepung terigu',
+       '1 sdt baking powder',
+       '2 sdm gula pasir',
+       '¼ sdt garam',
+       '1 butir telur',
+       '180 ml susu cair',
+       '2 sdm mentega cair',
+       '½ sdt vanila',
+       'Madu / buah untuk topping'],
+      [['Siapkan bahan', 'Siapkan tepung, telur, susu, dan mentega cair.', '00:00-00:15'],
+       ['Campur bahan kering', 'Aduk tepung, baking powder, gula, dan garam hingga rata.', '00:15-00:35'],
+       ['Campur adonan', 'Kocok telur, susu, mentega cair, dan vanila, tuang ke bahan kering, aduk seperlunya saja (jangan overmix), diamkan 5 menit.', '00:35-01:05'],
+       ['Panggang pancake', 'Tuang 1 sendok sayur adonan ke wajan anti lengket api kecil, balik saat muncul gelembung di permukaan, panggang sisi satunya ±1 menit.', '01:05-01:40'],
+       ['Sajikan', 'Tumpuk pancake, beri mentega dan madu atau buah.', '01:40-01:55']]],
     ['Tumis Kangkung Bawang Putih', 'Tumisan sayur cepat dengan aroma bawang putih yang kuat.', 'Tumis', '🥬', '#e3f1dc', 15, 'Mudah',
       ['1 ikat kangkung', '2 siung bawang merah', '1 siung bawang putih', '5 buah cabai rawit',
        '75 ml air', '1 sdm saus tiram', '½ sdt gula', '¼ sdt garam', '¼ sdt penyedap rasa',
@@ -91,18 +253,47 @@ if (db.prepare('SELECT COUNT(*) c FROM recipes').get().c === 0) {
        ['Bumbui kuah', 'Tuangkan air, lalu tambahkan gula, garam, penyedap rasa, terasi sangrai, dan saus tiram, aduk rata.', '01:36-02:05'],
        ['Masak kangkung', 'Masukkan kangkung, aduk cepat dengan api besar hingga layu dan tetap hijau.', '02:06-02:28'],
        ['Koreksi rasa & sajikan', 'Koreksi rasa, matikan api, lalu sajikan tumis kangkung.', '02:29-02:45']]],
-    ['Soto Ayam', 'Soto ayam berkuah kuning yang hangat dan segar.', 'Berkuah', '🍲', '#ffe9b8', 45, 'Sedang',
-      ['500 g ayam', '1 liter air', 'Kunyit, jahe, serai', 'Bawang merah & putih', 'Soun', 'Daun bawang'],
-      [['Rebus ayam', 'Rebus ayam hingga empuk, suwir.', '00:00-00:30'],
-       ['Haluskan bumbu', 'Haluskan dan tumis bumbu hingga harum.', '00:30-01:00'],
-       ['Satukan', 'Masukkan bumbu ke kuah, masak 15 menit.', '01:00-01:30'],
-       ['Sajikan', 'Tata soun, ayam, siram kuah.', '01:30-02:00']]],
-    ['Tempe Goreng Tepung', 'Camilan gorengan renyah yang cepat dibuat.', 'Gorengan', '🥟', '#fde3c8', 20, 'Mudah',
-      ['1 papan tempe', '100 g tepung bumbu', 'Air es', 'Minyak goreng'],
-      [['Iris tempe', 'Iris tempe tipis.', '00:00-00:15'],
-       ['Buat adonan', 'Campur tepung dengan air es.', '00:15-00:30'],
-       ['Goreng', 'Celup dan goreng hingga keemasan.', '00:30-01:00'],
-       ['Tiriskan', 'Tiriskan dan sajikan hangat.', '01:00-01:10']]],
+    ['Soto Ayam', 'Soto ayam kuah kuning (4 porsi) dengan suwiran ayam, soun, tauge, dan telur rebus, dilengkapi bawang goreng, jeruk nipis, dan sambal.', 'Berkuah', '🍲', '#ffe9b8', 45, 'Sedang',
+      ['500 g ayam (dada/paha)',
+       '1,5 liter air',
+       '6 siung bawang merah',
+       '4 siung bawang putih',
+       '3 butir kemiri',
+       '2 cm kunyit',
+       '2 cm jahe',
+       '2 batang serai, geprek',
+       '3 lembar daun jeruk',
+       '2 cm lengkuas, geprek',
+       'Garam, gula, dan merica secukupnya',
+       '50 g soun, seduh air panas',
+       '100 g tauge, seduh sebentar',
+       '2 butir telur rebus',
+       'Daun bawang, seledri, dan bawang goreng',
+       'Jeruk nipis dan sambal untuk pelengkap'],
+      [['Rebus ayam', 'Rebus ayam dalam 1,5 liter air hingga empuk, angkat ayamnya, saring kaldunya.', '00:00-00:30'],
+       ['Haluskan bumbu', 'Haluskan bawang merah, bawang putih, kemiri, kunyit, dan jahe.', '00:30-00:55'],
+       ['Tumis bumbu', 'Tumis bumbu halus bersama serai, daun jeruk, dan lengkuas hingga harum dan matang.', '00:55-01:20'],
+       ['Buat kuah soto', 'Masukkan tumisan bumbu ke kaldu, bumbui garam, gula, dan merica, masak ±15 menit agar meresap.', '01:20-01:45'],
+       ['Suwir ayam & siapkan pelengkap', 'Suwir ayam, seduh soun dan tauge, iris daun bawang dan seledri.', '01:45-02:05'],
+       ['Sajikan', 'Tata soun, tauge, dan suwiran ayam di mangkuk, siram kuah panas, beri telur rebus, bawang goreng, dan perasan jeruk nipis.', '02:05-02:25']]],
+    ['Tempe Goreng Tepung', 'Tempe goreng tepung renyah (1 papan tempe) dengan adonan tepung berbumbu ketumbar dan daun bawang, enak dimakan hangat dengan cabai rawit atau sambal kecap.', 'Gorengan', '🥟', '#fde3c8', 20, 'Mudah',
+      ['1 papan tempe (±300 g)',
+       '100 g tepung terigu',
+       '2 sdm tepung beras',
+       '1 sdm tepung maizena',
+       '2 siung bawang putih, haluskan',
+       '1 sdt ketumbar bubuk',
+       '½ sdt kunyit bubuk',
+       '1 sdt garam',
+       '½ sdt kaldu bubuk',
+       '1 batang daun bawang, iris tipis',
+       '±150 ml air es',
+       'Minyak untuk menggoreng'],
+      [['Iris tempe', 'Iris tempe tipis-tipis agar renyah, jangan terlalu tebal.', '00:00-00:15'],
+       ['Campur tepung kering', 'Campur terigu, tepung beras, maizena, ketumbar, kunyit, garam, dan kaldu bubuk.', '00:15-00:35'],
+       ['Buat adonan', 'Masukkan bawang putih halus dan daun bawang, tuang air es sedikit demi sedikit hingga adonan kentalnya pas (tidak terlalu encer).', '00:35-01:00'],
+       ['Celup dan goreng', 'Celupkan tempe ke adonan, goreng di minyak panas api sedang hingga kuning keemasan dan renyah.', '01:00-01:35'],
+       ['Tiriskan dan sajikan', 'Tiriskan di atas tisu dapur, sajikan hangat dengan cabai rawit atau sambal kecap.', '01:35-01:50']]],
   ];
   const tx = db.transaction(() => seed.forEach(r => ins.run(r[0], r[1], r[2], r[3], r[4], r[5], r[6],
     JSON.stringify(r[7]), JSON.stringify(r[8].map(s => ({ title: s[0], text: s[1], time: s[2] }))))));

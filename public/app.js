@@ -9,6 +9,9 @@ const RECIPE_PHOTOS = {
   'nasi goreng kampung': '/images/nasi-goreng-kampung.jpg',
   'tumis kangkung bawang putih': '/images/tumis-kangkung-bawang-putih.jpg',
   'ayam teriyaki': '/images/ayam-teriyaki.jpg',
+  'pancake lembut': '/images/pancake-lembut.jpg',
+  'soto ayam': '/images/soto-ayam.jpg',
+  'tempe goreng tepung': '/images/tempe-goreng-tepung.jpg',
 };
 
 function recipePic(r, cls = '') {
@@ -45,9 +48,9 @@ const needLogin = () => { if (!S.user) { location.hash = '#/login'; return true;
 function nav(active, q) {
   const l = (h, t, k) => `<a href="${h}" class="${active === k ? 'on' : ''}">${t}</a>`;
   $('#nav').innerHTML = `
-    <a class="logo" href="#/"><i>🍅</i><span>Dapur<b>Pintar</b></span></a>
+    <a class="logo" href="#/"><i>🍅</i><span>Dapur<b>Pintar</b><small>Masak · Tonton · Jadi</small></span></a>
     <form class="sf" id="sf"><input id="sq" placeholder="Cari resep, mis. kangkung, ayam..." aria-label="Cari resep"></form>
-    <nav class="links">${l('#/', 'Beranda', 'home')}${l('#/recipes', 'Jelajahi Resep', 'recipes')}${l('#/collection', 'Koleksi', 'collection')}${l('#/plan', 'Rencana Menu', 'plan')}${l('#/add', '+ Resep', 'add')}</nav>
+    <nav class="links">${l('#/', 'Beranda', 'home')}${l('#/recipes', 'Jelajahi Resep', 'recipes')}${l('#/collection', 'Koleksi', 'collection')}${l('#/plan', 'Rencana Menu', 'plan')}${l('#/add', '+ Resep', 'add')}<a href="/kreator.html">Kreator</a></nav>
     <div class="auth">${S.user
       ? `<span>Halo, <b>${esc(S.user.name.split(' ')[0])}</b></span><button class="btn ghost" id="lo">Keluar</button>`
       : `<a class="btn ghost" href="#/login">Masuk</a><a class="btn" href="#/register">Daftar</a>`}</div>`;
@@ -57,10 +60,10 @@ function nav(active, q) {
 }
 
 const card = r => `<article class="rc">
-  <div class="pic" style="background:${esc(r.color)}">${recipePic(r)}</div>
-  <div class="bd"><div class="meta">${r.minutes} menit · ${r.stepCount} langkah video</div>
+  <a class="pic" href="#/recipe/${r.id}">${recipePic(r)}<span class="tag">${esc(r.category)}</span><span class="play">▶</span></a>
+  <div class="bd"><div class="meta">${r.minutes} menit · ${r.stepCount} langkah video · ${esc(r.level || '')}</div>
     <h3>${esc(r.title)}</h3><p>${esc(r.description)}</p>
-    <div class="ft"><span class="tag">${esc(r.category)}</span><a class="more" href="#/recipe/${r.id}">Lihat resep →</a></div></div></article>`;
+    <div class="ft"><a class="more" href="#/cook/${r.id}">▶ Tonton tutorial</a><a class="more" href="#/recipe/${r.id}">Lihat resep →</a></div></div></article>`;
 
 async function addToPlan(id, day, btn) {
   if (needLogin()) return;
@@ -76,14 +79,16 @@ V.home = async () => {
   let cat = 'Semua';
   $('#app').innerHTML = `
     <section class="hero"><div>
-      <h1>Setiap langkah, <span class="aksen">lebih mudah.</span></h1>
-      <p class="lead">DapurPintar membantumu memasak lewat klip video singkat per langkah. Tonton bagian yang dibutuhkan, ulangi tanpa mencari durasi manual, dan lanjutkan memasak dengan nyaman.</p>
-      <div class="ctl"><a class="btn" href="#/recipes">Jelajahi resep</a>${S.user ? '<a class="btn ghost" href="#/add">+ Tulis resepmu</a>' : '<a class="btn ghost" href="#/register">Buat akun</a>'}</div>
-    </div>${rec ? `<aside class="today"><span class="meta"><b>Rekomendasi menu hari ini</b></span>
-      <div class="pic">${recipePic(rec)}</div><h3>${esc(rec.title)}</h3>
-      <p class="meta">${rec.minutes} menit · ${esc(rec.category)} · ${rec.stepCount} langkah</p>
-      <div class="ctl"><a class="btn" href="#/recipe/${rec.id}">Lihat resep →</a><button class="btn amber" id="td">+ Menu hari ini</button></div></aside>` : ''}</section>
-    <h2>Resep yang bisa kamu coba</h2>
+      <span class="eyebrow">● Tutorial video per langkah</span>
+      <h1>Masak.<br><span class="aksen">Tonton.</span><br>Jadi.</h1>
+      <p class="lead">Video resep dipecah jadi klip singkat per langkah. Tonton bagian yang dibutuhkan, ulangi tanpa mencari durasi manual, dan langkah berikutnya dimuat lebih dulu biar masak tetap jalan walau tangan lagi kotor.</p>
+      <div class="ctl"><a class="btn" href="#/recipes">▶ Jelajahi resep</a>${S.user ? '<a class="btn ghost" href="/kreator.html">+ Unggah video resep</a>' : '<a class="btn ghost" href="#/register">Buat akun</a>'}</div>
+    </div>${rec ? `<aside class="today">${recipePic(rec)}
+      <div class="shade"></div><span class="badge"><b>★</b> Rekomendasi hari ini</span>
+      <div class="info"><span class="tag">${esc(rec.category)}</span><h3>${esc(rec.title)}</h3>
+      <p class="meta">${rec.minutes} menit · ${rec.stepCount} langkah video</p>
+      <div class="ctl"><a class="btn" href="#/cook/${rec.id}">▶ Mulai masak</a><button class="btn amber" id="td">+ Menu hari ini</button></div></div></aside>` : ''}</section>
+    <div class="section-head"><div><span class="meta">Pilihan untukmu</span><h2>Resep yang bisa kamu coba</h2></div></div>
     <div class="chips" id="chips">${CATS.map(c => `<button class="chip ${c === cat ? 'on' : ''}">${c}</button>`).join('')}</div>
     <div class="grid" id="g"></div>`;
   if (rec) $('#td').onclick = e => addToPlan(rec.id, 'hari-ini', e.target).catch(x => alert(x.message));
@@ -121,7 +126,7 @@ V.recipe = async id => {
   if (S.user) fav = (await api('/favorites/ids')).includes(r.id);
   const mine = S.user && r.userId === S.user.id;
   $('#app').innerHTML = `<a class="back" href="#/recipes">← Kembali ke resep</a>
-    <div class="detail"><div class="art" style="background:${esc(r.color)}">${recipePic(r)}</div>
+    <div class="detail"><div class="art">${recipePic(r)}<span class="tag">${esc(r.category)}</span></div>
     <div class="panel"><span class="tag">${esc(r.category)}</span><h1 style="font-size:30px;margin-top:10px">${esc(r.title)}</h1>
       <p class="lead">${esc(r.description)}</p><p class="meta">${r.minutes} menit · ${esc(r.level)} · ${r.steps.length} langkah · oleh ${esc(r.author)}</p>
       <h2 style="font-size:17px">Bahan-bahan</h2><div class="ing">${r.ingredients.map(i => `<span>✓ ${esc(i)}</span>`).join('')}</div>
@@ -142,7 +147,13 @@ V.recipe = async id => {
   };
 };
 
-/* ===== Mode masak ===== */
+/* ===== Mode masak =====
+   Urutan sumber video per langkah:
+   1) HLS terenkripsi AES-128 dari pipeline Kreator (kalau resep hasil unggahan & sudah ready)
+   2) File klip per langkah di /media (mis. nasi_goreng_kampung_step1_480p.mp4)
+   3) Simulasi teks kalau videonya memang belum ada (Pancake/Soto/Tempe)
+   Langkah berikutnya di-prefetch (chunked loading) dan perpindahan otomatis
+   bisa dimatikan lewat centang "Pindah otomatis". */
 function slugifyTitle(title) {
   return String(title || 'resep')
     .toLowerCase()
@@ -173,79 +184,130 @@ function videoCandidateUrls(r, stepIndex, quality) {
   if (r.videoUrl) return [r.videoUrl];
   const slug = slugifyTitle(r.title);
   const n = stepIndex + 1;
+  // Kualitas pilihan dulu, lalu kualitas lain yang tersedia untuk resep ini.
+  // (Ayam Teriyaki & Tumis Kangkung baru punya 480p, jadi pilihan 720p
+  //  otomatis turun ke 480p, bukan memutar video resep lain.)
+  const qs = [...new Set([quality, 480, 360, 720])];
   return [
-    `/media/${slug}_step${n}_${quality}p.mp4`,
-    `/media/${slug}_${quality}p.mp4`,
+    ...qs.map(q => `/media/${slug}_step${n}_${q}p.mp4`),
     `/media/${slug}_step${n}.mp4`,
-    `/media/${slug}.mp4`,
-    `/media/nasi_goreng_kampung_${quality}p.mp4`,
-    `/media/nasi_goreng_kampung.mp4`
+    `/media/${slug}.mp4`
   ];
 }
 
 V.cook = async id => {
   const r = await api('/recipes/' + id);
   if (S.user) api('/history/' + id, { method: 'POST' }).catch(() => {});
-  let i = 0, p = 0, q = 480, usingRealVideo = false;
-  const mb = () => ({ 360: 2, 480: 3, 720: 6 }[q]);
+  // Status HLS dari pipeline Kreator (perlu login karena kuncinya dilindungi JWT)
+  let hlsSteps = {}, watermarkId = null;
+  if (S.token) {
+    try {
+      const st = await api(`/creator/recipes/${id}/status`);
+      watermarkId = st.watermarkId;
+      (st.steps || []).forEach(s => { if (s.hlsUrl) hlsSteps[s.no] = s.hlsUrl; });
+    } catch {}
+  }
+  let i = 0, p = 0, q = 480, mode = 'simulasi', fileMB = null, hls = null, wmPos = 0, tickN = 0;
+  const photo = RECIPE_PHOTOS[String(r.title || '').trim().toLowerCase()];
   $('#app').innerHTML = `<a class="back" href="#/recipe/${r.id}">← Kembali ke detail resep</a>
-    <h1 style="font-size:32px">${esc(r.title)}</h1><p class="lead">Ikuti klip yang sedang aktif. Langkah berikutnya akan dimuat saat dibutuhkan.</p>
+    <h1 style="font-size:34px">${esc(r.title)}</h1><p class="lead">Ikuti klip yang sedang aktif. Langkah berikutnya dimuat lebih dulu, dan klip berpindah otomatis setelah selesai.</p>
     <div class="cook"><div>
-      <div class="screen"><div class="top"><span id="ct"></span>
-        <select id="ql" aria-label="Kualitas video"><option value="360">360p · Hemat</option><option value="480" selected>480p · Standar</option><option value="720">720p · HD</option></select></div>
-        <video id="vid" controls playsinline style="width:100%;max-height:360px;background:#000;border-radius:12px;display:none"></video>
-        <div class="mid" id="simBox"><div class="e">${esc(r.emoji)}</div><h2 id="st"></h2><div id="sx" style="opacity:.8;font-size:14px"></div></div>
+      <div class="screen">${photo ? `<img class="bgimg" src="${esc(photo)}" alt="">` : ''}<div class="veil"></div>
+        <div class="top"><span id="ct"></span>
+        <select id="ql" aria-label="Kualitas video"><option value="0">Otomatis (HLS)</option><option value="360">360p · Hemat</option><option value="480" selected>480p · Standar</option><option value="720">720p · HD</option></select></div>
+        <video id="vid" controls playsinline style="display:none"></video>
+        <div class="mid" id="simBox"><div class="e">▶</div><h2 id="st"></h2><div id="sx"></div></div>
         <div class="bar"><div id="pb"></div></div><div class="wm" id="wm"></div></div>
       <div class="ctl"><button class="btn ghost" id="pv">← Sebelumnya</button><span style="flex:1"></span>
+        <label class="auto"><input type="checkbox" id="auto" checked> Pindah otomatis</label>
         <button class="btn ghost" id="rp">↻ Ulangi klip</button><button class="btn" id="nx">Langkah berikutnya →</button></div>
       <div class="data" id="dt"></div></div>
       <aside class="panel"><span class="meta">Daftar tahapan</span><h2 style="font-size:18px">Langkah memasak</h2><div class="steps" id="sl"></div></aside></div>`;
 
-  const vid = $('#vid');
-  const simBox = $('#simBox');
-
-  const updateWatermark = () => {
-    $('#wm').textContent = `DapurPintar · User: ${S.user ? S.user.name : 'Guest'} · ${new Date().toLocaleTimeString('id-ID')}`;
+  const vid = $('#vid'), simBox = $('#simBox');
+  const WM_SPOTS = [
+    { left: '14px', top: '52px' }, { right: '14px', top: '52px' },
+    { right: '14px', bottom: '34px' }, { left: '14px', bottom: '34px' }
+  ];
+  const updateWatermark = move => {
+    const wm = $('#wm'); if (!wm) return;
+    wm.textContent = `DapurPintar · ${watermarkId || (S.user ? S.user.name : 'Guest')} · ${new Date().toLocaleTimeString('id-ID')}`;
+    if (move) {
+      wmPos = (wmPos + 1) % WM_SPOTS.length;
+      wm.style.left = wm.style.right = wm.style.top = wm.style.bottom = '';
+      Object.assign(wm.style, WM_SPOTS[wmPos]);
+    }
   };
+  updateWatermark(true);
 
-  const loadStepMedia = async stepIndex => {
-    const step = r.steps[stepIndex] || {};
-    const candidates = videoCandidateUrls(r, stepIndex, q);
-    const range = parseTimeRangeToSeconds(step.time);
+  const stopHls = () => { if (hls) { hls.destroy(); hls = null; } };
+  const showVideo = () => { vid.style.display = 'block'; simBox.style.display = 'none'; };
+  const showSim = () => { stopHls(); vid.pause(); vid.removeAttribute('src'); vid.load();
+    vid.style.display = 'none'; simBox.style.display = ''; mode = 'simulasi'; fileMB = null; };
 
-    for (const url of candidates) {
+  // Prefetch langkah berikutnya saja (chunked loading), bukan semua video.
+  const prefetchNext = async stepIndex => {
+    const next = stepIndex + 1;
+    if (next >= r.steps.length) return;
+    if (hlsSteps[next + 1]) { fetch(hlsSteps[next + 1]).catch(() => {}); return; }
+    for (const url of videoCandidateUrls(r, next, q || 480)) {
       try {
         const head = await fetch(url, { method: 'HEAD' });
         if (head.ok) {
-          usingRealVideo = true;
-          vid.style.display = 'block';
-          simBox.style.display = 'none';
-          if (vid.getAttribute('src') !== url) {
-            vid.src = url;
-            vid.load();
-          }
-          vid.onloadedmetadata = () => {
-            if (range && range.start < vid.duration) {
-              vid.currentTime = range.start;
-            } else {
-              vid.currentTime = 0;
-            }
-            vid.play().catch(() => {});
-          };
-          if (vid.readyState >= 1) {
-            vid.currentTime = (range && range.start < vid.duration) ? range.start : 0;
-            vid.play().catch(() => {});
-          }
+          const v = document.createElement('video');
+          v.preload = 'metadata'; v.muted = true; v.src = url;
           return;
         }
       } catch {}
     }
+  };
 
-    usingRealVideo = false;
-    vid.pause();
-    vid.removeAttribute('src');
-    vid.style.display = 'none';
-    simBox.style.display = '';
+  const loadStepMedia = async stepIndex => {
+    stopHls(); fileMB = null;
+    const hlsUrl = hlsSteps[stepIndex + 1];
+    if (hlsUrl) {
+      mode = 'HLS AES-128'; showVideo();
+      if (window.Hls && Hls.isSupported()) {
+        // hls.js tidak menambah header sendiri, jadi JWT disisipkan khusus untuk kunci AES.
+        hls = new Hls({ xhrSetup: (x, u) => { if (u.includes('/api/creator/keys/')) x.setRequestHeader('Authorization', 'Bearer ' + S.token); } });
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (q) {
+            const lv = hls.levels.findIndex(l => l.height === q);
+            hls.currentLevel = lv >= 0 ? lv : -1;
+          }
+          vid.play().catch(() => {});
+        });
+        hls.loadSource(hlsUrl); hls.attachMedia(vid);
+      } else { // Safari memutar HLS secara native
+        vid.src = hlsUrl; vid.play().catch(() => {});
+      }
+      prefetchNext(stepIndex);
+      return;
+    }
+    for (const url of videoCandidateUrls(r, stepIndex, q || 480)) {
+      try {
+        const head = await fetch(url, { method: 'HEAD' });
+        if (head.ok) {
+          mode = url.endsWith(`_${q}p.mp4`) || !q ? 'file /media' : 'file /media (kualitas terdekat)';
+          const len = +head.headers.get('content-length');
+          fileMB = len ? (len / 1048576).toFixed(1) : null;
+          showVideo();
+          const range = parseTimeRangeToSeconds((r.steps[stepIndex] || {}).time);
+          const isFull = url === `/media/${slugifyTitle(r.title)}.mp4`;
+          vid.dataset.full = isFull ? '1' : '';
+          if (vid.getAttribute('src') !== url) { vid.src = url; vid.load(); }
+          const seek = () => {
+            vid.currentTime = (isFull && range && range.start < vid.duration) ? range.start : 0;
+            vid.play().catch(() => {});
+          };
+          vid.onloadedmetadata = seek;
+          if (vid.readyState >= 1) seek();
+          prefetchNext(stepIndex);
+          return;
+        }
+      } catch {}
+    }
+    showSim();
   };
 
   const draw = () => {
@@ -254,44 +316,39 @@ V.cook = async id => {
     $('#st').textContent = s.title; $('#sx').textContent = s.text;
     $('#pv').disabled = i === 0;
     $('#nx').textContent = i === r.steps.length - 1 ? 'Selesai ✓' : 'Langkah berikutnya →';
-    $('#dt').innerHTML = `<b>Penggunaan data (${usingRealVideo ? 'file /media' : 'simulasi'})</b><br>Kualitas ${q}p · estimasi ${mb()} MB untuk klip ini.`;
+    $('#dt').innerHTML = `<b>${esc(s.title)}</b> — ${esc(s.text)}<br>` +
+      (mode === 'simulasi'
+        ? 'Video langkah ini belum tersedia, jadi yang tampil panduan teksnya dulu.'
+        : `Sumber: ${mode}${q ? ` · kualitas ${q}p` : ' · kualitas menyesuaikan jaringan'}${fileMB ? ` · ukuran klip ${fileMB} MB` : ''}. Langkah berikutnya sudah dimuat lebih dulu.`);
     $('#sl').innerHTML = r.steps.map((x, k) => `<button class="step ${k === i ? 'on' : ''}" data-k="${k}"><b class="n">${k + 1}</b><span><b>${esc(x.title)}</b><small>${esc(x.time)} · Klip ${k + 1}</small></span></button>`).join('');
-    updateWatermark();
+    updateWatermark(false);
   };
 
   const tick = () => {
-    updateWatermark();
-    if (!usingRealVideo) {
-      p = Math.min(100, p + 2);
-      $('#pb').style.width = p + '%';
-    }
+    tickN++;
+    updateWatermark(tickN % 20 === 0); // watermark berpindah posisi tiap ±4 detik
+    if (mode === 'simulasi') { p = Math.min(100, p + 2); $('#pb').style.width = p + '%'; }
   };
 
-  vid.ontimeupdate = () => {
-    if (!usingRealVideo || !vid.duration) return;
-    const step = r.steps[i] || {};
-    const range = parseTimeRangeToSeconds(step.time);
-    if (range && range.end > range.start && range.end <= vid.duration) {
-      const pct = Math.max(0, Math.min(100, ((vid.currentTime - range.start) / (range.end - range.start)) * 100));
-      $('#pb').style.width = pct + '%';
-      if (vid.currentTime >= range.end) {
-        vid.pause();
-      }
-    } else {
-      const pct = Math.max(0, Math.min(100, (vid.currentTime / vid.duration) * 100));
-      $('#pb').style.width = pct + '%';
-    }
-  };
-
-  vid.onended = () => {
+  const stepDone = () => {
     $('#pb').style.width = '100%';
+    if ($('#auto').checked && i < r.steps.length - 1) go(i + 1);
   };
+  vid.ontimeupdate = () => {
+    if (mode === 'simulasi' || !vid.duration) return;
+    const range = parseTimeRangeToSeconds((r.steps[i] || {}).time);
+    if (vid.dataset.full && range && range.end <= vid.duration) {
+      $('#pb').style.width = Math.max(0, Math.min(100, ((vid.currentTime - range.start) / (range.end - range.start)) * 100)) + '%';
+      if (vid.currentTime >= range.end) { vid.pause(); stepDone(); }
+    } else {
+      $('#pb').style.width = Math.min(100, (vid.currentTime / vid.duration) * 100) + '%';
+    }
+  };
+  vid.onended = stepDone;
 
   const go = async k => {
     if (k < 0 || k >= r.steps.length) return;
-    i = k;
-    p = 0;
-    $('#pb').style.width = '0%';
+    i = k; p = 0; $('#pb').style.width = '0%';
     draw();
     await loadStepMedia(i);
     draw();
@@ -299,22 +356,13 @@ V.cook = async id => {
 
   $('#pv').onclick = () => go(i - 1);
   $('#nx').onclick = () => i < r.steps.length - 1 ? go(i + 1) : (location.hash = '#/recipe/' + r.id);
-  $('#rp').onclick = async () => {
-    if (usingRealVideo) {
-      const step = r.steps[i] || {};
-      const range = parseTimeRangeToSeconds(step.time);
-      vid.currentTime = range ? range.start : 0;
-      vid.play().catch(() => {});
-    } else {
-      go(i);
-    }
+  $('#rp').onclick = () => {
+    if (mode === 'simulasi') { go(i); return; }
+    const range = parseTimeRangeToSeconds((r.steps[i] || {}).time);
+    vid.currentTime = (vid.dataset.full && range) ? range.start : 0;
+    vid.play().catch(() => {});
   };
-  $('#ql').onchange = async e => {
-    q = +e.target.value;
-    draw();
-    await loadStepMedia(i);
-    draw();
-  };
+  $('#ql').onchange = async e => { q = +e.target.value; await loadStepMedia(i); draw(); };
   $('#sl').onclick = e => { const b = e.target.closest('.step'); if (b) go(+b.dataset.k); };
 
   await go(0);
@@ -340,7 +388,7 @@ V.plan = async day => {
   const items = plan.filter(x => x.day === day);
   $('#app').innerHTML = `<span class="meta"><b>Perencanaan</b></span><h1 style="font-size:34px">Rencana Menu</h1>
     <div class="chips"><a class="chip ${day === 'hari-ini' ? 'on' : ''}" href="#/plan/hari-ini">Hari ini</a><a class="chip ${day === 'besok' ? 'on' : ''}" href="#/plan/besok">Besok</a></div>
-    ${items.length ? items.map(x => `<div class="row"><span>${esc(x.emoji)} ${esc(x.title)}</span><span class="ctl" style="margin:0"><a class="btn amber" href="#/cook/${x.id}">Masak</a><button class="btn out" data-del="${x.planId}">Hapus</button></span></div>`).join('')
+    ${items.length ? items.map(x => `<div class="row"><span class="who">${RECIPE_PHOTOS[String(x.title||'').trim().toLowerCase()] ? `<img src="${RECIPE_PHOTOS[String(x.title||'').trim().toLowerCase()]}" alt="">` : esc(x.emoji)} ${esc(x.title)}</span><span class="ctl" style="margin:0"><a class="btn amber" href="#/cook/${x.id}">Masak</a><button class="btn out" data-del="${x.planId}">Hapus</button></span></div>`).join('')
       : '<p class="empty">Belum ada menu untuk hari ini. Tambahkan dari daftar di bawah.</p>'}
     <div class="addrow"><select id="sel" aria-label="Pilih resep">${all.map(r => `<option value="${r.id}">${esc(r.emoji)} ${esc(r.title)}</option>`).join('')}</select><button class="btn" id="add">+ Tambah</button></div>`;
   $('#add').onclick = async () => { await api('/menu-plan', { method: 'POST', body: { recipeId: +$('#sel').value, day } }); route(); };

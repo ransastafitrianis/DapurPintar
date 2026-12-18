@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kreator - DapurPintar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- Warna, font, navbar, dan tombol memakai style.css yang sama dengan halaman utama -->
 <link rel="stylesheet" href="style.css">
 <style>
@@ -16,12 +16,12 @@ main h2 { font-size: 18px; margin: 22px 0 8px; }
 .btn.red { background: var(--red); }
 .btn.sm { width: auto; margin-top: 0; padding: 7px 16px; font-size: 13px; }
 .form button.btn.amber { width: 100%; margin-top: 12px; }
-.err { color: #b3261e; }
+.err { color: #ffb3ab; }
 .redup { color: var(--mute); font-size: 13px; }
 .kartu { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; }
 .baris { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: center; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 16px; }
-.stat { display: flex; flex-direction: column; margin: 0; background: var(--soft); border-color: #f5dc9a; }
+.stat { display: flex; flex-direction: column; margin: 0; background: var(--soft); border-color: var(--line); }
 .stat b { font-size: 26px; color: var(--red); }
 .badge { padding: 2px 10px; font-size: 12px; font-weight: 700; border-radius: 99px; background: var(--line); }
 .badge.ready { background: #d8efd9; color: #1d5e2a; }
@@ -39,7 +39,7 @@ main h2 { font-size: 18px; margin: 22px 0 8px; }
 </head>
 <body>
 <header class="nav">
-  <a class="logo" href="/">🍅 <span>DapurPintar</span></a>
+  <a class="logo" href="/"><i>🍅</i><span>Dapur<b>Pintar</b><small>Studio Kreator</small></span></a>
   <nav class="links">
     <a href="/">Beranda</a>
     <a href="#/">Dashboard</a>
