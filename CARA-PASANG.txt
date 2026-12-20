@@ -1,0 +1,19 @@
+DapurPintar — paket sekali push: video Tempe + patch ladder Kreator
+
+Isi zip ini:
+- media/tempe_goreng_tepung_step1..5_360p/480p/720p.mp4 (15 file video Tempe per langkah)
+- creator.js (patch ladder Kreator 360p/480p/720p sesuai proposal, menggantikan 240/360/480p)
+
+Cara pasang (cukup sekali):
+1. Extract zip ini di folder proyek DapurPintar kamu, timpa file yang sama.
+   (File CARA-PASANG.txt ini tidak perlu di-commit, boleh dihapus.)
+2. Di terminal folder proyek, jalankan:
+   git add .
+   git commit -m "Video Tempe per langkah + ladder Kreator 360/480/720"
+   git push
+3. Railway deploy ulang otomatis, link publik tetap sama:
+   https://dapurpintar-production.up.railway.app
+
+Setelah itu 6 menu semuanya punya video per langkah dan ladder Kreator
+sudah sesuai proposal. Video Kreator lama tidak berubah; ladder baru
+berlaku untuk unggahan berikutnya.

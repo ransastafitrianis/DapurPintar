@@ -15,7 +15,8 @@ const ROOT = path.join(__dirname, 'storage'), MEDIA = path.join(ROOT, 'media'), 
 [MEDIA, UP].forEach((d) => fs.mkdirSync(d, { recursive: true }));
 const upload = multer({ dest: UP, limits: { fileSize: 500 * 1024 * 1024 } });
 // [tinggi, CRF, bitrate audio, perkiraan BANDWIDTH di master playlist]
-const LADDER = [[240, 30, '48k', 400000], [360, 28, '64k', 800000], [480, 28, '64k', 1400000]];
+// Sesuai proposal: bitrate ladder 360p, 480p, 720p (tidak pernah upscale dari sumber).
+const LADDER = [[360, 28, '64k', 800000], [480, 27, '96k', 1400000], [720, 25, '128k', 2800000]];
 const CAT = { 'Lauk Utama': ['🍛', '#ffe6da'], 'Sarapan': ['🥞', '#fff0c2'], 'Berkuah': ['🍲', '#ffe9b8'],
   'Gorengan': ['🥟', '#fde3c8'], 'Tumis': ['🥬', '#e3f1dc'] };
 const mmss = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -52,7 +53,7 @@ async function processStep(rid, no, src, info, start, end) {
   fs.writeFileSync(keyFile, key);
   fs.writeFileSync(keyInfo, `/api/creator/keys/${rid}/${no}\n${keyFile}\n${crypto.randomBytes(16).toString('hex')}\n`);
   const rends = LADDER.filter((l) => l[0] <= info.h);
-  if (!rends.length) rends.push(LADDER[0]); // jangan upscale
+  if (!rends.length) rends.push([Math.max(144, Math.floor(info.h / 2) * 2), 28, '64k', 400000]); // sumber <360p: setinggi sumbernya saja, jangan upscale
   try {
     for (const [h, crf, ab] of rends) {
       const out = path.join(dir, `${h}p`); fs.mkdirSync(out);
