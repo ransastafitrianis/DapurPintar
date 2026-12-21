@@ -23,6 +23,8 @@ function recipePic(r, cls = '') {
   return `<img src="${esc(src)}" alt="${esc(r?.title || '')}" class="${cls}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="${onErr}">${hiddenEm}`;
 }
 
+// api() = jalan pintas memanggil backend: otomatis menempelkan token JWT
+// (kalau sudah login) dan mengubah jawaban jadi JSON / error yang jelas.
 async function api(path, opt = {}) {
   const r = await fetch('/api' + path, {
     ...opt,
@@ -34,6 +36,8 @@ async function api(path, opt = {}) {
   if (!r.ok) throw new Error(d.error || 'Terjadi kesalahan');
   return d;
 }
+// Sesi login disimpan di localStorage browser: token + data pengguna.
+// Token inilah yang dikirim ke server sebagai bukti sudah login.
 function setSession(d) {
   S.token = d.token; S.user = d.user;
   localStorage.setItem('dp_token', d.token); localStorage.setItem('dp_user', JSON.stringify(d.user));
@@ -154,6 +158,8 @@ V.recipe = async id => {
    3) Simulasi teks kalau videonya memang belum ada (Pancake/Soto/Tempe)
    Langkah berikutnya di-prefetch (chunked loading) dan perpindahan otomatis
    bisa dimatikan lewat centang "Pindah otomatis". */
+// slugifyTitle mengubah judul jadi nama file: "Tempe Goreng Tepung"
+// menjadi tempe_goreng_tepung. Dari sinilah nama klip dicari di /media.
 function slugifyTitle(title) {
   return String(title || 'resep')
     .toLowerCase()
@@ -161,6 +167,8 @@ function slugifyTitle(title) {
     .replace(/^_+|_+$/g, '');
 }
 
+// Mengubah penanda waktu teks "01:00-01:35" menjadi detik mulai-selesai,
+// dipakai kalau yang tersedia video utuh, bukan klip per langkah.
 function parseTimeRangeToSeconds(timeStr) {
   if (!timeStr || typeof timeStr !== 'string') return null;
   const parts = timeStr.split('-').map(x => x.trim());
@@ -178,6 +186,10 @@ function parseTimeRangeToSeconds(timeStr) {
   return { start, end };
 }
 
+// videoCandidateUrls: daftar alamat klip yang dicoba berurutan untuk
+// satu langkah. Kualitas pilihan pengguna dicoba duluan, lalu kualitas
+// lain yang tersedia (fallback kualitas terdekat), terakhir file tanpa
+// akhiran kualitas. Yang pertama ada (HEAD ok) yang diputar.
 function videoCandidateUrls(r, stepIndex, quality) {
   const step = (r.steps && r.steps[stepIndex]) || {};
   if (step.videoUrl) return [step.videoUrl];
@@ -195,6 +207,10 @@ function videoCandidateUrls(r, stepIndex, quality) {
   ];
 }
 
+// ===== Mode masak: halaman inti aplikasi =====
+// Membuka resep, mencatat riwayat, lalu memutar klip per langkah.
+// Sumber video diutamakan HLS terenkripsi dari pipeline kreator;
+// kalau tidak ada, klip MP4 per langkah di /media.
 V.cook = async id => {
   const r = await api('/recipes/' + id);
   if (S.user) api('/history/' + id, { method: 'POST' }).catch(() => {});
@@ -229,6 +245,9 @@ V.cook = async id => {
     { left: '14px', top: '52px' }, { right: '14px', top: '52px' },
     { right: '14px', bottom: '34px' }, { left: '14px', bottom: '34px' }
   ];
+  // Watermark dinamis: teks identitas pengguna + jam, melayang di atas
+  // video dan berpindah posisi berkala. Tujuannya, kalau video direkam
+  // dan disebar, ketahuan akun siapa yang membocorkan.
   const updateWatermark = move => {
     const wm = $('#wm'); if (!wm) return;
     wm.textContent = `DapurPintar · ${watermarkId || (S.user ? S.user.name : 'Guest')} · ${new Date().toLocaleTimeString('id-ID')}`;
@@ -246,6 +265,9 @@ V.cook = async id => {
     vid.style.display = 'none'; simBox.style.display = ''; mode = 'simulasi'; fileMB = null; };
 
   // Prefetch langkah berikutnya saja (chunked loading), bukan semua video.
+  // prefetchNext = chunked loading: saat langkah ini diputar, langkah
+  // BERIKUTNYA saja yang dimuat diam-diam di belakang, bukan semua video.
+  // Hasilnya pindah langkah tanpa buffering, bandwidth tetap hemat.
   const prefetchNext = async stepIndex => {
     const next = stepIndex + 1;
     if (next >= r.steps.length) return;
@@ -262,6 +284,10 @@ V.cook = async id => {
     }
   };
 
+  // loadStepMedia: memilih dan memutar media satu langkah.
+  // Ada HLS -> putar pakai hls.js (JWT disisipkan khusus saat mengambil
+  // kunci AES, Safari memutar HLS native). Tidak ada -> coba kandidat
+  // MP4 satu-satu. Tidak ada juga -> tampilkan panduan teks.
   const loadStepMedia = async stepIndex => {
     stopHls(); fileMB = null;
     const hlsUrl = hlsSteps[stepIndex + 1];
@@ -330,6 +356,8 @@ V.cook = async id => {
     if (mode === 'simulasi') { p = Math.min(100, p + 2); $('#pb').style.width = p + '%'; }
   };
 
+  // Klip selesai: kalau centang "Pindah otomatis" aktif, langsung
+  // lanjut ke langkah berikutnya; kalau tidak, tunggu pengguna menekan.
   const stepDone = () => {
     $('#pb').style.width = '100%';
     if ($('#auto').checked && i < r.steps.length - 1) go(i + 1);
@@ -446,6 +474,8 @@ function authForm(reg) {
 
 /* ===== Router ===== */
 const ACTIVE = { '': 'home', home: 'home', recipes: 'recipes', recipe: 'recipes', cook: 'recipes', collection: 'collection', plan: 'plan', add: 'add' };
+// Router sederhana berbasis hash (#/..., #/recipe/3, dst):
+// satu halaman HTML, isi diganti JavaScript sesuai alamat di URL.
 async function route() {
   clearInterval(S.timer);
   const m = (location.hash || '#/').match(/^#\/([\w-]*)\/?(.*)$/) || [];

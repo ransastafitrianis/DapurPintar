@@ -11,12 +11,18 @@ const SECRET = process.env.JWT_SECRET || 'dev-secret-ganti-di-env';
 app.use(cors());
 app.use(express.json());
 
+// sign() membuat token JWT (kartu akses digital) berisi id pengguna,
+// ditandatangani SECRET, berlaku 7 hari. pub() menyaring data pengguna
+// yang aman dikirim ke browser (password_hash tidak pernah ikut).
 const sign = u => jwt.sign({ id: u.id }, SECRET, { expiresIn: '7d' });
 const pub = u => ({ id: u.id, name: u.name, email: u.email, role: u.role });
 const recipe = r => ({ ...r, ingredients: JSON.parse(r.ingredients), steps: JSON.parse(r.steps) });
 const card = r => ({ id: r.id, title: r.title, description: r.description, category: r.category,
   emoji: r.emoji, color: r.color, minutes: r.minutes, level: r.level, stepCount: JSON.parse(r.steps).length });
 
+// Middleware auth: dipasang di endpoint yang butuh login.
+// Token diperiksa tanda tangannya; sah -> req.uid terisi, lanjut.
+// Tidak sah/kadaluarsa -> 401, pengguna disuruh masuk dulu.
 function auth(req, res, next) {
   try {
     req.uid = jwt.verify((req.headers.authorization || '').replace('Bearer ', ''), SECRET).id;
@@ -25,6 +31,9 @@ function auth(req, res, next) {
 }
 
 // ---------- Autentikasi & akun ----------
+// Daftar akun: validasi nama/email/password (min 8 karakter), cek email
+// belum dipakai, lalu password di-hash bcrypt cost 10 sebelum disimpan.
+// Hash = sidik jari satu arah; password asli tidak pernah disimpan.
 app.post('/api/auth/register', (req, res) => {
   const { name, email, password } = req.body || {};
   if (!name || !email || !password) return res.status(400).json({ error: 'Nama, email, dan password wajib diisi' });
@@ -38,6 +47,8 @@ app.post('/api/auth/register', (req, res) => {
   res.status(201).json({ token: sign(u), user: pub(u) });
 });
 
+// Masuk: cari pengguna dari email, lalu bcrypt.compareSync mencocokkan
+// password ketikan dengan hash di DB. Cocok -> kirim token JWT.
 app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body || {};
   const u = db.prepare('SELECT * FROM users WHERE email = ?').get((email || '').toLowerCase());
@@ -69,6 +80,8 @@ app.put('/api/auth/password', auth, (req, res) => {
 });
 
 // ---------- Resep (API pencarian) ----------
+// Daftar resep + pencarian: kata kunci dicocokkan ke judul, deskripsi,
+// dan bahan (LIKE), bisa disaring kategori. Hasilnya bentuk kartu ringkas.
 app.get('/api/recipes', (req, res) => {
   const q = `%${(req.query.q || '').trim()}%`;
   const cat = req.query.category;
@@ -82,6 +95,8 @@ const CAT = { 'Lauk Utama': ['🍛', '#ffe6da'], 'Sarapan': ['🥞', '#fff0c2'],
   'Gorengan': ['🥟', '#fde3c8'], 'Tumis': ['🥬', '#e3f1dc'] };
 const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 
+// Detail satu resep, sekalian nama penulisnya (JOIN ke tabel users).
+// Resep bawaan tidak punya penulis -> ditampilkan sebagai DapurPintar.
 app.get('/api/recipes/:id', (req, res) => {
   const r = db.prepare(`SELECT r.*, u.name AS author FROM recipes r LEFT JOIN users u ON u.id = r.user_id WHERE r.id = ?`).get(req.params.id);
   if (!r) return res.status(404).json({ error: 'Resep tidak ditemukan' });
@@ -89,6 +104,8 @@ app.get('/api/recipes/:id', (req, res) => {
 });
 
 // Semua pengguna yang sudah login boleh upload resep
+// Tulis resep teks (tanpa video) untuk pengguna login. Langkah diberi
+// penanda waktu otomatis 20 detik per langkah.
 app.post('/api/recipes', auth, (req, res) => {
   const b = req.body || {};
   const title = (b.title || '').trim();
@@ -107,6 +124,8 @@ app.post('/api/recipes', auth, (req, res) => {
   res.status(201).json({ id: info.lastInsertRowid });
 });
 
+// Hapus resep: hanya pemiliknya yang boleh (user_id harus sama dengan
+// req.uid dari token), selain itu ditolak 403.
 app.delete('/api/recipes/:id', auth, (req, res) => {
   const r = db.prepare('SELECT user_id FROM recipes WHERE id = ?').get(req.params.id);
   if (!r) return res.status(404).json({ error: 'Resep tidak ditemukan' });
@@ -120,6 +139,8 @@ app.get('/api/my-recipes', auth, (req, res) => {
 });
 
 // Rekomendasi menu hari ini (berganti setiap hari)
+// Rekomendasi hari ini: dipilih bergilir berdasarkan tanggal,
+// jadi semua pengguna melihat menu yang sama pada hari yang sama.
 app.get('/api/recommendation', (req, res) => {
   const all = db.prepare('SELECT * FROM recipes ORDER BY id').all();
   if (!all.length) return res.status(404).json({ error: 'Belum ada resep' });
@@ -127,6 +148,8 @@ app.get('/api/recommendation', (req, res) => {
 });
 
 // ---------- Rencana menu ----------
+// Rencana menu: daftar resep yang dijadwalkan pengguna untuk
+// hari ini / besok. Semua query dibatasi user_id pemilik token.
 app.get('/api/menu-plan', auth, (req, res) => {
   res.json(db.prepare(`SELECT m.id AS planId, m.day, r.* FROM menu_plan m JOIN recipes r ON r.id = m.recipe_id
     WHERE m.user_id = ? ORDER BY m.id`).all(req.uid).map(r => ({ ...card(r), planId: r.planId, day: r.day })));
@@ -144,6 +167,8 @@ app.delete('/api/menu-plan/:id', auth, (req, res) => {
 });
 
 // ---------- Favorit ----------
+// Favorit: resep yang disimpan pengguna, terbaru di atas.
+// INSERT OR IGNORE membuat menekan favorit dua kali tidak error.
 app.get('/api/favorites', auth, (req, res) => {
   res.json(db.prepare(`SELECT r.* FROM favorites f JOIN recipes r ON r.id = f.recipe_id
     WHERE f.user_id = ? ORDER BY f.created_at DESC`).all(req.uid).map(card));
@@ -162,6 +187,8 @@ app.get('/api/favorites/ids', auth, (req, res) => {
 });
 
 // ---------- Riwayat ----------
+// Riwayat tontonan: 30 resep terakhir yang dibuka.
+// Membuka resep yang sama memperbarui waktunya (ON CONFLICT), bukan dobel.
 app.get('/api/history', auth, (req, res) => {
   res.json(db.prepare(`SELECT r.*, h.viewed_at FROM history h JOIN recipes r ON r.id = h.recipe_id
     WHERE h.user_id = ? ORDER BY h.viewed_at DESC LIMIT 30`).all(req.uid).map(r => ({ ...card(r), viewedAt: r.viewed_at })));
@@ -173,6 +200,8 @@ app.post('/api/history/:id', auth, (req, res) => {
 });
 
 // ---------- Media & video statis ----------
+// Folder media/ disajikan statis: klip MP4 per langkah menu bawaan.
+// Baris berikutnya memasang modul kreator (upload + HLS terenkripsi).
 app.use('/media', express.static(path.join(__dirname, 'media')));
 require('./creator')(app);
 
@@ -180,5 +209,6 @@ require('./creator')(app);
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint tidak ada' }));
 
+// Port dari environment (Railway mengisinya otomatis), lokal 3000.
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`DapurPintar jalan di http://localhost:${PORT}`));

@@ -13,6 +13,8 @@ const db = require('./db');
 const SECRET = process.env.JWT_SECRET || 'dev-secret-ganti-di-env';
 const ROOT = path.join(__dirname, 'storage'), MEDIA = path.join(ROOT, 'media'), UP = path.join(ROOT, 'uploads');
 [MEDIA, UP].forEach((d) => fs.mkdirSync(d, { recursive: true }));
+// Multer = penjaga pintu upload. Batas 500 MB supaya file raksasa tidak
+// membebani server. Kalau dosen tanya batas unggah, jawab angka ini.
 const upload = multer({ dest: UP, limits: { fileSize: 500 * 1024 * 1024 } });
 // [tinggi, CRF, bitrate audio, perkiraan BANDWIDTH di master playlist]
 // Sesuai proposal: bitrate ladder 360p, 480p, 720p (tidak pernah upscale dari sumber).
@@ -21,11 +23,16 @@ const CAT = { 'Lauk Utama': ['🍛', '#ffe6da'], 'Sarapan': ['🥞', '#fff0c2'],
   'Gorengan': ['🥟', '#fde3c8'], 'Tumis': ['🥬', '#e3f1dc'] };
 const mmss = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
+// Tabel video_steps: satu baris per langkah video kreator.
+// status = pending/processing/ready/failed, key_hex = kunci AES-128 langkah itu,
+// start_s/end_s = penanda waktu mulai-selesai yang diisi kreator.
 db.exec(`CREATE TABLE IF NOT EXISTS video_steps (
   recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
   no INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', error TEXT, key_hex TEXT,
   start_s REAL, end_s REAL, PRIMARY KEY (recipe_id, no))`);
 
+// run() menjalankan program luar (FFmpeg/FFprobe) dari Node.
+// Janjinya: berhasil -> kembalikan output, gagal -> lempar error yang jelas.
 const run = (cmd, args) => new Promise((ok, no) => {
   const p = spawn(cmd, args); let out = '', err = '';
   p.stdout.on('data', (d) => { out += d; });
@@ -34,6 +41,8 @@ const run = (cmd, args) => new Promise((ok, no) => {
   p.on('close', (c) => (c === 0 ? ok(out) : no(new Error(`${cmd} gagal: ${err}`))));
 });
 
+// probe() = memeriksa video sumber pakai FFprobe sebelum diolah:
+// berapa durasinya, setinggi apa gambarnya, ada suaranya atau tidak.
 async function probe(f) {
   const j = JSON.parse(await run('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', f]));
   const v = j.streams.find((s) => s.codec_type === 'video');
@@ -41,20 +50,43 @@ async function probe(f) {
   return { dur: parseFloat(j.format.duration) || 0, h: v.height, audio: j.streams.some((s) => s.codec_type === 'audio') };
 }
 
+// ===== processStep: JANTUNG pipeline, mengolah SATU langkah video =====
+// rid=id resep, no=nomor langkah, src=file sumber, info=hasil probe,
+// start/end=penanda waktu langkah ini. Hasilnya folder HLS terenkripsi.
 async function processStep(rid, no, src, info, start, end) {
   const dir = path.join(MEDIA, `recipe_${rid}`, `step_${no}`);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
+  // Durasi langkah = sampai dikurangi mulai (dibatasi durasi asli video).
+  // Kalau hasilnya nol/negatif, penanda waktunya salah -> langsung error,
+  // jangan memotong angin.
   const dur = Math.min(end, info.dur) - start;
   if (dur <= 0) throw new Error('Penanda waktu berada di luar durasi video.');
   // Kunci disimpan di DB. File kunci sementara ada di folder uploads (bukan folder media yang publik).
+  // Kunci AES-128: 16 byte acak = 128 bit. Tiap langkah kuncinya BEDA,
+  // jadi membobol satu langkah tidak membuka langkah lain.
   const key = crypto.randomBytes(16);
   const keyFile = path.join(UP, `key_${rid}_${no}`), keyInfo = path.join(UP, `keyinfo_${rid}_${no}`);
   fs.writeFileSync(keyFile, key);
   fs.writeFileSync(keyInfo, `/api/creator/keys/${rid}/${no}\n${keyFile}\n${crypto.randomBytes(16).toString('hex')}\n`);
+  // Pilih kualitas ladder yang TIDAK melebihi tinggi sumber (tanpa upscale).
+  // Video 480p hanya dibuatkan 360p+480p; upscale cuma mengarang piksel,
+  // file membesar tapi kualitas tidak bertambah.
   const rends = LADDER.filter((l) => l[0] <= info.h);
   if (!rends.length) rends.push([Math.max(144, Math.floor(info.h / 2) * 2), 28, '64k', 400000]); // sumber <360p: setinggi sumbernya saja, jangan upscale
   try {
+    // Loop per kualitas: FFmpeg dijalankan sekali untuk tiap rendisi.
+    // Arti flag penting (ini yang paling mungkin ditanya):
+    //  -ss + -t        potong dari detik mulai, selama durasi langkah
+    //  scale=-2:H      kecilkan ke tinggi H, lebar otomatis proporsional
+    //  libx264 + -crf  encode H.264; CRF makin kecil = makin bagus & besar
+    //                  (720p CRF 25, 480p 27, 360p 28)
+    //  force_key_frames keyframe tiap 4 detik, potongan segmen jadi rapi
+    //  loudnorm I=-16  samakan volume semua klip ke -16 LUFS (standar streaming)
+    //  aac             audio AAC, paling kompatibel HLS di browser
+    //                  (fallback Opus di proposal)
+    //  -f hls, hls_time 4  kemas jadi HLS segmen 4 detik (seg_000.ts, dst)
+    //  hls_key_info_file   segmen dienkripsi AES-128 dengan kunci di atas
     for (const [h, crf, ab] of rends) {
       const out = path.join(dir, `${h}p`); fs.mkdirSync(out);
       await run('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', String(start), '-i', src, '-t', String(dur),
@@ -64,12 +96,21 @@ async function processStep(rid, no, src, info, start, end) {
         '-f', 'hls', '-hls_time', '4', '-hls_playlist_type', 'vod', '-hls_key_info_file', keyInfo,
         '-hls_segment_filename', path.join(out, 'seg_%03d.ts'), path.join(out, 'index.m3u8')]);
     }
+    // master.m3u8 = playlist induk berisi daftar kualitas + bandwidth.
+    // Pemutar membacanya untuk memilih kualitas sesuai koneksi
+    // (adaptive bitrate): koneksi kencang 720p, lemot turun 360p.
     fs.writeFileSync(path.join(dir, 'master.m3u8'), '#EXTM3U\n#EXT-X-VERSION:3\n' + rends.map(([h, , , bw]) =>
       `#EXT-X-STREAM-INF:BANDWIDTH=${bw},RESOLUTION=${Math.round((h * 16) / 9 / 2) * 2}x${h}\n${h}p/index.m3u8`).join('\n') + '\n');
   } finally { fs.rmSync(keyFile, { force: true }); fs.rmSync(keyInfo, { force: true }); }
+  // Kembalikan kunci sebagai teks hex untuk disimpan di database.
+  // File kunci sementara sudah dihapus di finally; kunci hanya bisa
+  // diambil lewat endpoint ber-JWT di bawah.
   return key.toString('hex');
 }
 
+// processRecipe: mengolah SEMUA langkah satu resep bergiliran.
+// Status tiap langkah diperbarui di DB (processing -> ready/failed)
+// supaya dashboard kreator bisa menampilkan progresnya.
 async function processRecipe(rid, src, steps) {
   const set = db.prepare('UPDATE video_steps SET status=?, key_hex=?, error=? WHERE recipe_id=? AND no=?');
   try {
@@ -84,6 +125,8 @@ async function processRecipe(rid, src, steps) {
   } finally { fs.rmSync(src, { force: true }); }
 }
 
+// auth = satpam endpoint: periksa token JWT di header Authorization.
+// Token sah -> id pengguna disimpan di req.uid, lanjut. Tidak sah -> 401.
 const auth = (req, res, next) => {
   try { req.uid = jwt.verify((req.headers.authorization || '').replace('Bearer ', ''), SECRET).id; next(); }
   catch { res.status(401).json({ error: 'Silakan masuk terlebih dahulu' }); }
@@ -95,6 +138,10 @@ const recStatus = (rows) => !rows.length ? 'tanpa-video'
 module.exports = (app) => {
   app.use('/media', express.static(MEDIA)); // segmen .ts terenkripsi + playlist (kunci tidak ada di sini)
 
+  // Endpoint unggah resep kreator: terima video + data resep + penanda
+  // waktu tiap langkah, validasi semuanya, simpan resep ke DB, lalu
+  // jawab 202 (diterima) dan proses videonya di latar belakang
+  // supaya pengguna tidak menunggu FFmpeg selesai.
   app.post('/api/creator/recipes', auth, upload.single('video'), (req, res) => {
     const f = req.file, b = req.body || {};
     const bad = (m) => { if (f) fs.rmSync(f.path, { force: true }); return res.status(400).json({ error: m }); };
@@ -125,6 +172,9 @@ module.exports = (app) => {
   });
 
   // Status pemrosesan + alamat HLS + ID watermark. Juga dipakai halaman tutorial (Ransa) untuk memutar video.
+  // Endpoint status: halaman kreator & mode masak bertanya ke sini
+  // apakah video sudah siap, di mana alamat HLS-nya, dan apa ID
+  // watermark pengguna yang sedang login.
   app.get('/api/creator/recipes/:id/status', auth, (req, res) => {
     const r = db.prepare('SELECT id,title FROM recipes WHERE id = ?').get(req.params.id);
     if (!r) return res.status(404).json({ error: 'Resep tidak ditemukan' });
@@ -134,6 +184,9 @@ module.exports = (app) => {
   });
 
   // Kunci AES-128: hanya untuk pengguna yang login (JWT). Alamat ini tertulis di #EXT-X-KEY pada playlist.
+  // Endpoint kunci AES-128. Segmen .ts boleh publik karena terenkripsi;
+  // kuncinya yang dijaga: hanya pengguna login (JWT) yang dapat.
+  // Cache-Control no-store supaya kunci tidak disimpan cache browser.
   app.get('/api/creator/keys/:rid/:no', auth, (req, res) => {
     const r = db.prepare("SELECT key_hex FROM video_steps WHERE recipe_id = ? AND no = ? AND status = 'ready'").get(req.params.rid, req.params.no);
     if (!r) return res.status(404).json({ error: 'Kunci tidak ditemukan' });

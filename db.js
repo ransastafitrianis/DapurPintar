@@ -1,9 +1,21 @@
 const Database = require('better-sqlite3');
 const path = require('path');
+// db.js: satu-satunya pintu ke database SQLite (file data/dapurpintar.db).
+// SQLite dipilih karena ringan, satu file, cukup untuk skala tugas besar.
+// WAL = mode jurnal supaya baca/tulis tidak saling mengunci;
+// foreign_keys ON = relasi antar tabel dijaga database.
 const db = new Database(path.join(__dirname, 'data', 'dapurpintar.db'));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
+// Skema tabel:
+//  users     akun; password_hash = hasil hash bcrypt, bukan password asli
+//  recipes   resep; ingredients & steps disimpan sebagai teks JSON
+//            (user_id NULL artinya resep bawaan kelompok)
+//  favorites resep favorit per pengguna
+//  history   riwayat tontonan per pengguna
+//  menu_plan rencana menu hari-ini/besok
+// ON DELETE CASCADE: pengguna/resep dihapus, data ikutannya ikut terhapus.
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,6 +66,8 @@ if (!db.prepare('PRAGMA table_info(recipes)').all().some(c => c.name === 'user_i
 
 // Menu final Pancake/Soto/Tempe (18 Des 2026): perbarui resep bawaan yang masih
 // versi awal (4 langkah) di database yang sudah jalan, tanpa menghapus database.
+// Data menu final Pancake/Soto/Tempe: dipakai memperbarui resep bawaan
+// lama di database yang sudah jalan, tanpa menghapus database-nya.
 const MENU_FINAL = {
   "Pancake Lembut": {
     "description": "Pancake lembut (6 keping kecil) untuk sarapan atau camilan, disajikan dengan mentega dan madu atau potongan buah.",
@@ -207,6 +221,8 @@ for (const [title, m] of Object.entries(MENU_FINAL)) {
 if (db.prepare('SELECT COUNT(*) c FROM recipes').get().c === 0) {
   const ins = db.prepare(`INSERT INTO recipes (title,description,category,emoji,color,minutes,level,ingredients,steps)
     VALUES (?,?,?,?,?,?,?,?,?)`);
+// Seed = data awal 6 menu bawaan. Hanya dimasukkan kalau tabel recipes
+// masih kosong, jadi menjalankan ulang server tidak menggandakan menu.
   const seed = [
     ['Nasi Goreng Kampung', 'Resep Nasi Goreng Kampung (1 porsi) dengan bumbu ulek bawang, cabai rawit hijau, terasi, dan pelengkap telur mata sapi serta kerupuk.', 'Lauk Utama', '🍳', '#ffe6da', 15, 'Mudah',
       ['300 gr nasi putih', '2 butir telur', '30 gr selada air/kangkung', '½ sdt gula pasir', '3 sdm minyak',
@@ -295,6 +311,8 @@ if (db.prepare('SELECT COUNT(*) c FROM recipes').get().c === 0) {
        ['Celup dan goreng', 'Celupkan tempe ke adonan, goreng di minyak panas api sedang hingga kuning keemasan dan renyah.', '01:00-01:35'],
        ['Tiriskan dan sajikan', 'Tiriskan di atas tisu dapur, sajikan hangat dengan cabai rawit atau sambal kecap.', '01:35-01:50']]],
   ];
+// Transaction: semua menu seed masuk sekaligus atau tidak sama sekali,
+// supaya database tidak setengah terisi kalau ada yang gagal di tengah.
   const tx = db.transaction(() => seed.forEach(r => ins.run(r[0], r[1], r[2], r[3], r[4], r[5], r[6],
     JSON.stringify(r[7]), JSON.stringify(r[8].map(s => ({ title: s[0], text: s[1], time: s[2] }))))));
   tx();

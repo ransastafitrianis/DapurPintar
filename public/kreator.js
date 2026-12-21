@@ -9,9 +9,13 @@ const detik = (v) => { // "1:15" atau "75" menjadi detik, NaN bila tidak valid
 };
 // Token dicari di localStorage (apa pun nama kuncinya) karena halaman utama yang menyimpannya.
 let tokenKey = null;
+// Ambil token JWT dari localStorage (sesi login yang sama dengan
+// halaman utama), supaya studio kreator tahu siapa yang sedang masuk.
 const token = (() => { try { for (const k of Object.keys(localStorage)) { const m = (localStorage.getItem(k) || '').match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/); if (m) { tokenKey = k; return m[0]; } } } catch (e) {} return null; })();
 const NAMA = { processing: 'Diproses', pending: 'Menunggu', ready: 'Siap', failed: 'Gagal', 'tanpa-video': 'Tanpa video' };
 const badge = (s) => `<span class="badge ${esc(s)}">${esc(NAMA[s] || s)}</span>`;
+// Panggilan API studio kreator, selalu membawa token JWT.
+// Token tidak ada/kadaluarsa -> pengguna diarahkan masuk dulu.
 async function api(path) {
   const r = await fetch(path, { headers: { Authorization: 'Bearer ' + token } }).catch(() => { throw new Error('Tidak bisa terhubung ke server.'); });
   const d = await r.json().catch(() => null);
@@ -30,6 +34,8 @@ function akun() {
 }
 
 // ---------- dashboard ----------
+// Dashboard kreator: ringkasan jumlah resep per status
+// (siap/diproses/gagal) dan daftar resep unggahan sendiri.
 function vDashboard() {
   let t, hidup = true;
   const muat = async () => {
@@ -49,6 +55,8 @@ function vDashboard() {
 }
 
 // ---------- unggah resep ----------
+// kirim() mengunggah file pakai XMLHttpRequest, bukan fetch, karena
+// XHR bisa melaporkan persen progres unggah untuk progress bar.
 function kirim(fd, onProg) { // XHR dipakai supaya ada progres unggah
   return new Promise((ok, gagal) => {
     const x = new XMLHttpRequest();
@@ -61,6 +69,9 @@ function kirim(fd, onProg) { // XHR dipakai supaya ada progres unggah
   });
 }
 
+// Form unggah: kreator memilih video, mengisi data resep, dan menulis
+// penanda waktu tiap langkah (mulai-sampai). Data dikirim sebagai
+// FormData ke endpoint /api/creator/recipes.
 function vUnggah() {
   let durasi = null;
   app.innerHTML = `<a class="back" href="#/">← Dashboard</a><h1>Unggah Resep</h1>
@@ -113,6 +124,9 @@ function vUnggah() {
 }
 
 // ---------- status pemrosesan + uji pemutaran ----------
+// Halaman status: bertanya berkala ke server sampai pemrosesan selesai,
+// lalu menampilkan pratinjau HLS terenkripsi lengkap dengan watermark
+// berpindah, sama seperti yang dilihat penonton.
 function vStatus(id) {
   let t, wmT, hls = null, hidup = true;
   app.innerHTML = '<p class="redup">Memuat…</p>';
@@ -157,6 +171,7 @@ function vProfil() {
 
 // ---------- rute ----------
 let cleanup = null;
+// Router hash studio kreator: dashboard, unggah, status, profil.
 function route() {
   if (cleanup) cleanup();
   cleanup = null;
