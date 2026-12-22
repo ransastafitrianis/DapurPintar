@@ -15,21 +15,21 @@
 //   app.post(...)        -> "kalau ada yang KIRIM data ke alamat ini, kerjakan begini"
 //   req / res            -> req = permintaan yang masuk, res = jawaban yang dikirim balik
 //   .onclick = () =>     -> "kalau tombol ini diklik, lakukan ini"
-// Baris yang diawali // Baca: adalah cara membaca baris di bawahnya
+// Baris yang diawali // adalah cara membaca baris di bawahnya
 // dengan bahasa santai, tinggal ucapkan seperti itu ke dosen.
 // ============================================================
 /* ===== State & helper ===== */
-// Baca: "konstan S, isinya sesi pengguna yang sedang login, token dan datanya diambil dari penyimpanan browser"
+// "konstan S, isinya sesi pengguna yang sedang login, token dan datanya diambil dari penyimpanan browser"
 const S = { token: localStorage.getItem('dp_token'), user: JSON.parse(localStorage.getItem('dp_user') || 'null'), timer: null };
-// Baca: "pekerjaan tanda dolar, masukannya alamat elemen, keluarannya elemen itu, ini jalan pintas mencari elemen di halaman"
+// "pekerjaan tanda dolar, masukannya alamat elemen, keluarannya elemen itu, ini jalan pintas mencari elemen di halaman"
 const $ = s => document.querySelector(s);
-// Baca: "pekerjaan esc, masukannya teks, keluarannya teks yang aman ditampilkan, tanda berbahaya diganti"
+// "pekerjaan esc, masukannya teks, keluarannya teks yang aman ditampilkan, tanda berbahaya diganti"
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Baca: "konstan CATS, isinya daftar kategori buat tombol saring"
+// "konstan CATS, isinya daftar kategori buat tombol saring"
 const CATS = ['Semua', 'Lauk Utama', 'Sarapan', 'Berkuah', 'Gorengan', 'Tumis'];
 
 // Sesuaikan nama file foto di folder public/images/ jika ekstensinya .png atau .webp
-// Baca: "konstan RECIPE_PHOTOS, isinya alamat foto untuk tiap menu bawaan"
+// "konstan RECIPE_PHOTOS, isinya alamat foto untuk tiap menu bawaan"
 const RECIPE_PHOTOS = {
   'nasi goreng kampung': '/images/nasi-goreng-kampung.jpg',
   'tumis kangkung bawang putih': '/images/tumis-kangkung-bawang-putih.jpg',
@@ -39,7 +39,7 @@ const RECIPE_PHOTOS = {
   'tempe goreng tepung': '/images/tempe-goreng-tepung.jpg',
 };
 
-// Baca: "pekerjaan recipePic, masukannya resep, keluarannya gambar fotonya, atau emoji kalau tidak ada foto"
+// "pekerjaan recipePic, masukannya resep, keluarannya gambar fotonya, atau emoji kalau tidak ada foto"
 function recipePic(r, cls = '') {
   const src = RECIPE_PHOTOS[String(r?.title || '').trim().toLowerCase()];
   const em = `<span class="em">${esc(r?.emoji || '🍳')}</span>`;
@@ -51,7 +51,7 @@ function recipePic(r, cls = '') {
 
 // api() = jalan pintas memanggil backend: otomatis menempelkan token JWT
 // (kalau sudah login) dan mengubah jawaban jadi JSON / error yang jelas.
-// Baca: "pekerjaan async api, semua panggilan ke server lewat sini, token login otomatis ditempel"
+// "pekerjaan async api, semua panggilan ke server lewat sini, token login otomatis ditempel"
 async function api(path, opt = {}) {
   const r = await fetch('/api' + path, {
     ...opt,
@@ -65,21 +65,21 @@ async function api(path, opt = {}) {
 }
 // Sesi login disimpan di localStorage browser: token + data pengguna.
 // Token inilah yang dikirim ke server sebagai bukti sudah login.
-// Baca: "pekerjaan setSession, menyimpan token dan data pengguna setelah login"
+// "pekerjaan setSession, menyimpan token dan data pengguna setelah login"
 function setSession(d) {
   S.token = d.token; S.user = d.user;
   localStorage.setItem('dp_token', d.token); localStorage.setItem('dp_user', JSON.stringify(d.user));
 }
-// Baca: "pekerjaan logout, menghapus sesi login lalu kembali ke halaman masuk"
+// "pekerjaan logout, menghapus sesi login lalu kembali ke halaman masuk"
 function logout(go = true) {
   S.token = null; S.user = null; localStorage.removeItem('dp_token'); localStorage.removeItem('dp_user');
     if (go) { if (location.hash === '#/' || location.hash === '') route(); else location.hash = '#/'; }
 }
-// Baca: "pekerjaan needLogin, kalau belum login arahkan ke halaman masuk"
+// "pekerjaan needLogin, kalau belum login arahkan ke halaman masuk"
 const needLogin = () => { if (!S.user) { location.hash = '#/login'; return true; } return false; };
 
 /* ===== Navbar ===== */
-// Baca: "pekerjaan nav, menggambar menu navigasi di atas halaman"
+// "pekerjaan nav, menggambar menu navigasi di atas halaman"
 function nav(active, q) {
   const l = (h, t, k) => `<a href="${h}" class="${active === k ? 'on' : ''}">${t}</a>`;
   $('#nav').innerHTML = `
@@ -94,25 +94,25 @@ function nav(active, q) {
   const lo = $('#lo'); if (lo) lo.onclick = () => logout();
 }
 
-// Baca: "pekerjaan card, masukannya resep, keluarannya kartu resep yang tampil di daftar"
+// "pekerjaan card, masukannya resep, keluarannya kartu resep yang tampil di daftar"
 const card = r => `<article class="rc">
   <a class="pic" href="#/recipe/${r.id}">${recipePic(r)}<span class="tag">${esc(r.category)}</span><span class="play">▶</span></a>
   <div class="bd"><div class="meta">${r.minutes} menit · ${r.stepCount} langkah video · ${esc(r.level || '')}</div>
     <h3>${esc(r.title)}</h3><p>${esc(r.description)}</p>
     <div class="ft"><a class="more" href="#/cook/${r.id}">▶ Tonton tutorial</a><a class="more" href="#/recipe/${r.id}">Lihat resep →</a></div></div></article>`;
 
-// Baca: "pekerjaan async addToPlan, menambahkan resep ke rencana menu hari ini atau besok"
+// "pekerjaan async addToPlan, menambahkan resep ke rencana menu hari ini atau besok"
 async function addToPlan(id, day, btn) {
   if (needLogin()) return;
   await api('/menu-plan', { method: 'POST', body: { recipeId: id, day } });
   btn.textContent = '✓ Masuk rencana'; btn.disabled = true;
 }
 
-// Baca: "konstan V, isinya wadah semua halaman aplikasi, tiap halaman satu pekerjaan di bawah ini"
+// "konstan V, isinya wadah semua halaman aplikasi, tiap halaman satu pekerjaan di bawah ini"
 const V = {};
 
 /* ===== Beranda ===== */
-// Baca: "halaman beranda, mengambil daftar resep dan rekomendasi, lalu menggambar tampilannya"
+// "halaman beranda, mengambil daftar resep dan rekomendasi, lalu menggambar tampilannya"
 V.home = async () => {
   const [list, rec] = await Promise.all([api('/recipes'), api('/recommendation').catch(() => null)]);
   let cat = 'Semua';
@@ -145,7 +145,7 @@ V.home = async () => {
 };
 
 /* ===== Jelajahi resep & pencarian ===== */
-// Baca: "halaman daftar resep, ada kotak pencarian dan saring kategori"
+// "halaman daftar resep, ada kotak pencarian dan saring kategori"
 V.recipes = async q0 => {
   $('#app').innerHTML = `<h1>Jelajahi resep</h1><p class="lead">Pilih resep, cek bahan, lalu ikuti tutorial video langkah demi langkah.</p>
     <input class="search" id="q" placeholder="Cari resep, misalnya nasi goreng..." aria-label="Cari resep"><div class="grid" id="g"></div>`;
@@ -160,7 +160,7 @@ V.recipes = async q0 => {
 };
 
 /* ===== Detail resep ===== */
-// Baca: "halaman detail resep, menampilkan bahan, langkah, tombol simpan, dan tombol mulai masak"
+// "halaman detail resep, menampilkan bahan, langkah, tombol simpan, dan tombol mulai masak"
 V.recipe = async id => {
   const r = await api('/recipes/' + id);
   let fav = false;
@@ -197,7 +197,7 @@ V.recipe = async id => {
    bisa dimatikan lewat centang "Pindah otomatis". */
 // slugifyTitle mengubah judul jadi nama file: "Tempe Goreng Tepung"
 // menjadi tempe_goreng_tepung. Dari sinilah nama klip dicari di /media.
-// Baca: "pekerjaan slugifyTitle, mengubah judul resep jadi nama file, misalnya Tempe Goreng Tepung jadi tempe_goreng_tepung"
+// "pekerjaan slugifyTitle, mengubah judul resep jadi nama file, misalnya Tempe Goreng Tepung jadi tempe_goreng_tepung"
 function slugifyTitle(title) {
   return String(title || 'resep')
     .toLowerCase()
@@ -207,7 +207,7 @@ function slugifyTitle(title) {
 
 // Mengubah penanda waktu teks "01:00-01:35" menjadi detik mulai-selesai,
 // dipakai kalau yang tersedia video utuh, bukan klip per langkah.
-// Baca: "pekerjaan parseTimeRangeToSeconds, mengubah penanda waktu jadi detik mulai dan selesai"
+// "pekerjaan parseTimeRangeToSeconds, mengubah penanda waktu jadi detik mulai dan selesai"
 function parseTimeRangeToSeconds(timeStr) {
   if (!timeStr || typeof timeStr !== 'string') return null;
   const parts = timeStr.split('-').map(x => x.trim());
@@ -229,7 +229,7 @@ function parseTimeRangeToSeconds(timeStr) {
 // satu langkah. Kualitas pilihan pengguna dicoba duluan, lalu kualitas
 // lain yang tersedia (fallback kualitas terdekat), terakhir file tanpa
 // akhiran kualitas. Yang pertama ada (HEAD ok) yang diputar.
-// Baca: "pekerjaan videoCandidateUrls, menyusun alamat video per kualitas, ada cadangan turun kualitas kalau yang dipilih tidak ada"
+// "pekerjaan videoCandidateUrls, menyusun alamat video per kualitas, ada cadangan turun kualitas kalau yang dipilih tidak ada"
 function videoCandidateUrls(r, stepIndex, quality) {
   const step = (r.steps && r.steps[stepIndex]) || {};
   if (step.videoUrl) return [step.videoUrl];
@@ -251,7 +251,7 @@ function videoCandidateUrls(r, stepIndex, quality) {
 // Membuka resep, mencatat riwayat, lalu memutar klip per langkah.
 // Sumber video diutamakan HLS terenkripsi dari pipeline kreator;
 // kalau tidak ada, klip MP4 per langkah di /media.
-// Baca: "halaman mode masak, ini yang paling penting, pemutar video per langkah ada di sini"
+// "halaman mode masak, ini yang paling penting, pemutar video per langkah ada di sini"
 V.cook = async id => {
   const r = await api('/recipes/' + id);
   if (S.user) api('/history/' + id, { method: 'POST' }).catch(() => {});
@@ -289,7 +289,7 @@ V.cook = async id => {
   // Watermark dinamis: teks identitas pengguna + jam, melayang di atas
   // video dan berpindah posisi berkala. Tujuannya, kalau video direkam
   // dan disebar, ketahuan akun siapa yang membocorkan.
-  // Baca: "pekerjaan updateWatermark, memindahkan watermark identitas pengguna ke posisi lain tiap beberapa detik"
+  // "pekerjaan updateWatermark, memindahkan watermark identitas pengguna ke posisi lain tiap beberapa detik"
   const updateWatermark = move => {
     const wm = $('#wm'); if (!wm) return;
     wm.textContent = `DapurPintar · ${watermarkId || (S.user ? S.user.name : 'Guest')} · ${new Date().toLocaleTimeString('id-ID')}`;
@@ -310,7 +310,7 @@ V.cook = async id => {
   // prefetchNext = chunked loading: saat langkah ini diputar, langkah
   // BERIKUTNYA saja yang dimuat diam-diam di belakang, bukan semua video.
   // Hasilnya pindah langkah tanpa buffering, bandwidth tetap hemat.
-  // Baca: "pekerjaan prefetchNext, memuat langkah berikutnya duluan di belakang layar biar tidak buffering"
+  // "pekerjaan prefetchNext, memuat langkah berikutnya duluan di belakang layar biar tidak buffering"
   const prefetchNext = async stepIndex => {
     const next = stepIndex + 1;
     if (next >= r.steps.length) return;
@@ -441,7 +441,7 @@ V.cook = async id => {
 };
 
 /* ===== Koleksi: favorit, riwayat, resepku ===== */
-// Baca: "halaman koleksi, menampilkan resep favorit dan riwayat tontonan"
+// "halaman koleksi, menampilkan resep favorit dan riwayat tontonan"
 V.collection = async tab => {
   if (needLogin()) return;
   const T = { favorites: ['Favorit', '/favorites', 'Belum ada resep favorit.'], history: ['Riwayat', '/history', 'Riwayat masih kosong.'], mine: ['Resepku', '/my-recipes', 'Kamu belum menulis resep.'] };
@@ -453,7 +453,7 @@ V.collection = async tab => {
 };
 
 /* ===== Rencana menu ===== */
-// Baca: "halaman rencana menu, menampilkan jadwal masak hari ini dan besok"
+// "halaman rencana menu, menampilkan jadwal masak hari ini dan besok"
 V.plan = async day => {
   if (needLogin()) return;
   day = day === 'besok' ? 'besok' : 'hari-ini';
@@ -469,7 +469,7 @@ V.plan = async day => {
 };
 
 /* ===== Tambah resep (semua pengguna) ===== */
-// Baca: "halaman tulis resep, form buat menambah resep teks"
+// "halaman tulis resep, form buat menambah resep teks"
 V.add = () => {
   if (needLogin()) return;
   $('#app').innerHTML = `<form class="panel form wide" id="f"><h1 style="font-size:28px">Tulis resepmu</h1>
@@ -497,11 +497,11 @@ V.add = () => {
 };
 
 /* ===== Login & daftar (tanpa pilihan peran) ===== */
-// Baca: "halaman masuk, memakai form akun versi login"
+// "halaman masuk, memakai form akun versi login"
 V.login = () => authForm(false);
-// Baca: "halaman daftar, memakai form akun versi buat akun"
+// "halaman daftar, memakai form akun versi buat akun"
 V.register = () => authForm(true);
-// Baca: "pekerjaan authForm, menggambar form masuk atau daftar, tergantung masukannya"
+// "pekerjaan authForm, menggambar form masuk atau daftar, tergantung masukannya"
 function authForm(reg) {
   $('#app').innerHTML = `<form class="panel form" id="f"><h1 style="font-size:28px">${reg ? 'Buat akun baru' : 'Selamat datang kembali'}</h1>
     <p class="lead">${reg ? 'Satu akun untuk memasak dan membagikan resepmu.' : 'Masuk untuk melanjutkan resep dan aktivitas memasakmu.'}</p>
@@ -522,11 +522,11 @@ function authForm(reg) {
 }
 
 /* ===== Router ===== */
-// Baca: "konstan ACTIVE, isinya peta halaman mana yang menu navigasinya menyala"
+// "konstan ACTIVE, isinya peta halaman mana yang menu navigasinya menyala"
 const ACTIVE = { '': 'home', home: 'home', recipes: 'recipes', recipe: 'recipes', cook: 'recipes', collection: 'collection', plan: 'plan', add: 'add' };
 // Router sederhana berbasis hash (#/..., #/recipe/3, dst):
 // satu halaman HTML, isi diganti JavaScript sesuai alamat di URL.
-// Baca: "pekerjaan async route, membaca alamat halaman lalu menampilkan halaman yang sesuai"
+// "pekerjaan async route, membaca alamat halaman lalu menampilkan halaman yang sesuai"
 async function route() {
   clearInterval(S.timer);
   const m = (location.hash || '#/').match(/^#\/([\w-]*)\/?(.*)$/) || [];
