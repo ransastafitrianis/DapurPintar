@@ -1,19 +1,19 @@
-CARA PASANG CODING BERKOMENTAR DAPURPINTAR
+CARA PASANG - Codingan DapurPintar + Komentar Cara Baca
 
-Isi zip ini hanya 5 file .js yang sama seperti proyekmu, bedanya
-sekarang ada komentar penjelasan Bahasa Indonesia di bagian-bagian
-penting. Logika kodenya tidak berubah sama sekali, jadi perilaku
-aplikasi tetap persis sama.
+Isi zip ini hanya file yang ditambah komentar "cara baca":
+creator.js, server.js, db.js, public/app.js, public/kreator.js,
+public/index.html, public/kreator.html. Logika tidak berubah sama sekali,
+cuma komentar yang bertambah.
 
 Langkah:
-1. Extract zip ini di folder proyek DapurPintar kamu
-   (yang ada package.json-nya). Pilih Replace/ganti file.
-2. Di terminal folder proyek, jalankan:
-   git add .
-   git commit -m "Tambah komentar penjelasan di kode"
-   git push
-3. Railway deploy ulang sendiri, link tetap sama.
-
-Catatan: komentar ini buat membantumu paham dan menjawab pertanyaan
-dosen. Kalau dosen membuka GitHub, komentarnya ikut terlihat dan itu
-wajar, menunjukkan kode didokumentasikan.
+1. Extract zip ini di folder proyek DapurPintar, pilih Replace/Timpa
+   kalau ditanya. File lain (video, .env, database) tidak tersentuh.
+2. Di PowerShell folder proyek, jalankan:
+     git add .
+     git commit -m "Tambah komentar cara baca kode"
+     git push
+   Kalau push ditolak (fetch first), jalankan git pull --rebase dulu,
+   baru git push lagi.
+3. Railway deploy ulang sendiri. Aplikasi tidak berubah perilakunya,
+   kodenya sekarang ada cara bacanya di tiap bagian penting:
+   cari kata "Baca:" di file mana pun, itu kalimat siap ucapnya.

@@ -1,7 +1,31 @@
+// ============================================================
+// CARA BACA FILE INI (baca ini dulu sebelum presentasi)
+// Pola bacanya cuma ini, sisanya pengulangan:
+//   const X = ...        -> "konstan X, isinya ..." (wadah, isinya tidak diganti)
+//   require('...')       -> "pinjam library ..." (./ = file sendiri, nama polos = library)
+//   function nama(a, b)  -> "pekerjaan bernama nama, masukannya a dan b"
+//   const nama = (a) =>  -> sama, pekerjaan bernama nama, masukannya a
+//   async                -> pekerjaannya butuh waktu, program tidak berhenti menunggu
+//   await                -> "tunggu ini selesai dulu, baru lanjut"
+//   if (kondisi)         -> "kalau kondisinya benar, kerjakan yang di dalam kurung kurawal"
+//   for (const x of y)   -> "ulangi pekerjaan ini untuk tiap isi y"
+//   .filter(...)         -> "saring daftarnya, ambil yang lolos syarat"
+//   return hasil         -> "pekerjaan selesai, ini hasilnya dikembalikan"
+//   app.get(...)         -> "kalau ada yang MINTA alamat ini, jawab begini"
+//   app.post(...)        -> "kalau ada yang KIRIM data ke alamat ini, kerjakan begini"
+//   req / res            -> req = permintaan yang masuk, res = jawaban yang dikirim balik
+//   .onclick = () =>     -> "kalau tombol ini diklik, lakukan ini"
+// Baris yang diawali // Baca: adalah cara membaca baris di bawahnya
+// dengan bahasa santai, tinggal ucapkan seperti itu ke dosen.
+// ============================================================
 // Halaman Kreator (bagian Naima). Berdiri sendiri di /kreator.html, memakai JWT hasil login halaman utama.
+// Baca: "konstan tanda dolar dan app, tanda dolar mencari elemen di halaman, app itu wadah isi halamannya"
 const $ = (s) => document.querySelector(s), app = $('#app');
+// Baca: "pekerjaan esc, membuat teks aman ditampilkan di halaman"
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Baca: "pekerjaan mmss, mengubah detik jadi format menit titik dua detik"
 const mmss = (s) => { const t = Math.round(s); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+// Baca: "pekerjaan detik, mengubah tulisan waktu kayak 1:15 jadi jumlah detik"
 const detik = (v) => { // "1:15" atau "75" menjadi detik, NaN bila tidak valid
   const s = String(v).trim(); if (!s) return NaN;
   const p = s.split(':').map(Number);
@@ -11,11 +35,15 @@ const detik = (v) => { // "1:15" atau "75" menjadi detik, NaN bila tidak valid
 let tokenKey = null;
 // Ambil token JWT dari localStorage (sesi login yang sama dengan
 // halaman utama), supaya studio kreator tahu siapa yang sedang masuk.
+// Baca: "konstan token, isinya token login yang dicari dari penyimpanan browser"
 const token = (() => { try { for (const k of Object.keys(localStorage)) { const m = (localStorage.getItem(k) || '').match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/); if (m) { tokenKey = k; return m[0]; } } } catch (e) {} return null; })();
+// Baca: "konstan NAMA, isinya terjemahan status pemrosesan ke bahasa Indonesia"
 const NAMA = { processing: 'Diproses', pending: 'Menunggu', ready: 'Siap', failed: 'Gagal', 'tanpa-video': 'Tanpa video' };
+// Baca: "pekerjaan badge, membuat label status berwarna, misalnya Siap atau Diproses"
 const badge = (s) => `<span class="badge ${esc(s)}">${esc(NAMA[s] || s)}</span>`;
 // Panggilan API studio kreator, selalu membawa token JWT.
 // Token tidak ada/kadaluarsa -> pengguna diarahkan masuk dulu.
+// Baca: "pekerjaan async api, memanggil server sambil membawa token login"
 async function api(path) {
   const r = await fetch(path, { headers: { Authorization: 'Bearer ' + token } }).catch(() => { throw new Error('Tidak bisa terhubung ke server.'); });
   const d = await r.json().catch(() => null);
@@ -24,6 +52,7 @@ async function api(path) {
 }
 
 // ---------- chip akun di navbar (sama seperti "Rani · Keluar" di desain) ----------
+// Baca: "pekerjaan akun, menampilkan nama pengguna dan tombol keluar di menu atas"
 function akun() {
   const a = $('#auth');
   if (!token) { a.innerHTML = '<a class="btn red" href="/">Masuk</a>'; return; }
@@ -36,6 +65,7 @@ function akun() {
 // ---------- dashboard ----------
 // Dashboard kreator: ringkasan jumlah resep per status
 // (siap/diproses/gagal) dan daftar resep unggahan sendiri.
+// Baca: "halaman dashboard kreator, ringkasan jumlah resep per status dan daftar resep saya"
 function vDashboard() {
   let t, hidup = true;
   const muat = async () => {
@@ -57,6 +87,7 @@ function vDashboard() {
 // ---------- unggah resep ----------
 // kirim() mengunggah file pakai XMLHttpRequest, bukan fetch, karena
 // XHR bisa melaporkan persen progres unggah untuk progress bar.
+// Baca: "pekerjaan kirim, mengunggah video pakai XMLHttpRequest supaya ada progres unggahnya"
 function kirim(fd, onProg) { // XHR dipakai supaya ada progres unggah
   return new Promise((ok, gagal) => {
     const x = new XMLHttpRequest();
@@ -72,6 +103,7 @@ function kirim(fd, onProg) { // XHR dipakai supaya ada progres unggah
 // Form unggah: kreator memilih video, mengisi data resep, dan menulis
 // penanda waktu tiap langkah (mulai-sampai). Data dikirim sebagai
 // FormData ke endpoint /api/creator/recipes.
+// Baca: "halaman unggah, form judul, bahan, video, dan penanda waktu tiap langkah"
 function vUnggah() {
   let durasi = null;
   app.innerHTML = `<a class="back" href="#/">← Dashboard</a><h1>Unggah Resep</h1>
@@ -127,6 +159,7 @@ function vUnggah() {
 // Halaman status: bertanya berkala ke server sampai pemrosesan selesai,
 // lalu menampilkan pratinjau HLS terenkripsi lengkap dengan watermark
 // berpindah, sama seperti yang dilihat penonton.
+// Baca: "halaman status, memantau pemrosesan video sampai siap, sekalian pratinjau hasilnya"
 function vStatus(id) {
   let t, wmT, hls = null, hidup = true;
   app.innerHTML = '<p class="redup">Memuat…</p>';
@@ -160,6 +193,7 @@ function vStatus(id) {
 }
 
 // ---------- profil kreator ----------
+// Baca: "halaman profil kreator, nama, email, ID watermark, dan ringkasan resepnya"
 function vProfil() {
   app.innerHTML = '<p class="redup">Memuat…</p>';
   Promise.all([api('/api/auth/me'), api('/api/creator/recipes')]).then(([m, rs]) => {
@@ -172,6 +206,7 @@ function vProfil() {
 // ---------- rute ----------
 let cleanup = null;
 // Router hash studio kreator: dashboard, unggah, status, profil.
+// Baca: "pekerjaan route, membaca alamat halaman lalu menampilkan dashboard, unggah, profil, atau status"
 function route() {
   if (cleanup) cleanup();
   cleanup = null;

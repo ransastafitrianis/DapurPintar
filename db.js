@@ -1,11 +1,36 @@
+// ============================================================
+// CARA BACA FILE INI (baca ini dulu sebelum presentasi)
+// Pola bacanya cuma ini, sisanya pengulangan:
+//   const X = ...        -> "konstan X, isinya ..." (wadah, isinya tidak diganti)
+//   require('...')       -> "pinjam library ..." (./ = file sendiri, nama polos = library)
+//   function nama(a, b)  -> "pekerjaan bernama nama, masukannya a dan b"
+//   const nama = (a) =>  -> sama, pekerjaan bernama nama, masukannya a
+//   async                -> pekerjaannya butuh waktu, program tidak berhenti menunggu
+//   await                -> "tunggu ini selesai dulu, baru lanjut"
+//   if (kondisi)         -> "kalau kondisinya benar, kerjakan yang di dalam kurung kurawal"
+//   for (const x of y)   -> "ulangi pekerjaan ini untuk tiap isi y"
+//   .filter(...)         -> "saring daftarnya, ambil yang lolos syarat"
+//   return hasil         -> "pekerjaan selesai, ini hasilnya dikembalikan"
+//   app.get(...)         -> "kalau ada yang MINTA alamat ini, jawab begini"
+//   app.post(...)        -> "kalau ada yang KIRIM data ke alamat ini, kerjakan begini"
+//   req / res            -> req = permintaan yang masuk, res = jawaban yang dikirim balik
+//   .onclick = () =>     -> "kalau tombol ini diklik, lakukan ini"
+// Baris yang diawali // Baca: adalah cara membaca baris di bawahnya
+// dengan bahasa santai, tinggal ucapkan seperti itu ke dosen.
+// ============================================================
+// Baca: "konstan Database, isinya library better-sqlite3 dari npm buat database SQLite"
 const Database = require('better-sqlite3');
+// Baca: "konstan path, isinya library bawaan Node buat alamat folder dan file"
 const path = require('path');
 // db.js: satu-satunya pintu ke database SQLite (file data/dapurpintar.db).
 // SQLite dipilih karena ringan, satu file, cukup untuk skala tugas besar.
 // WAL = mode jurnal supaya baca/tulis tidak saling mengunci;
 // foreign_keys ON = relasi antar tabel dijaga database.
+// Baca: "konstan db, isinya koneksi ke file database SQLite di folder data"
 const db = new Database(path.join(__dirname, 'data', 'dapurpintar.db'));
+// Baca: "atur mode jurnal WAL, supaya baca dan tulis tidak saling mengunci"
 db.pragma('journal_mode = WAL');
+// Baca: "nyalakan foreign key, relasi antar tabel dijaga database"
 db.pragma('foreign_keys = ON');
 
 // Skema tabel:
@@ -16,6 +41,7 @@ db.pragma('foreign_keys = ON');
 //  history   riwayat tontonan per pengguna
 //  menu_plan rencana menu hari-ini/besok
 // ON DELETE CASCADE: pengguna/resep dihapus, data ikutannya ikut terhapus.
+// Baca: "jalankan perintah SQL ini: buat tabel pengguna, resep, favorit, riwayat, dan rencana menu kalau belum ada"
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -60,6 +86,7 @@ CREATE TABLE IF NOT EXISTS menu_plan (
 `);
 
 // Migrasi untuk database lama (versi sebelumnya belum punya kolom user_id)
+// Baca: "kalau database lama belum punya kolom user_id, tambahkan kolomnya, ini migrasi"
 if (!db.prepare('PRAGMA table_info(recipes)').all().some(c => c.name === 'user_id'))
   db.exec('ALTER TABLE recipes ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL');
 
@@ -68,6 +95,7 @@ if (!db.prepare('PRAGMA table_info(recipes)').all().some(c => c.name === 'user_i
 // versi awal (4 langkah) di database yang sudah jalan, tanpa menghapus database.
 // Data menu final Pancake/Soto/Tempe: dipakai memperbarui resep bawaan
 // lama di database yang sudah jalan, tanpa menghapus database-nya.
+// Baca: "konstan MENU_FINAL, isinya data final Pancake, Soto, dan Tempe buat memperbarui resep bawaan lama"
 const MENU_FINAL = {
   "Pancake Lembut": {
     "description": "Pancake lembut (6 keping kecil) untuk sarapan atau camilan, disajikan dengan mentega dan madu atau potongan buah.",
@@ -211,6 +239,7 @@ const MENU_FINAL = {
     ]
   }
 };
+// Baca: "ulangi untuk tiap menu final, perbarui resep bawaannya kalau masih versi lama 4 langkah"
 for (const [title, m] of Object.entries(MENU_FINAL)) {
   const r = db.prepare('SELECT id, steps FROM recipes WHERE title = ? AND user_id IS NULL').get(title);
   if (r && JSON.parse(r.steps).length === 4)
@@ -218,11 +247,14 @@ for (const [title, m] of Object.entries(MENU_FINAL)) {
       .run(m.description, m.minutes, JSON.stringify(m.ingredients), JSON.stringify(m.steps), r.id);
 }
 
+// Baca: "kalau tabel resep masih kosong, masukkan data awal 6 menu bawaan"
 if (db.prepare('SELECT COUNT(*) c FROM recipes').get().c === 0) {
+  // Baca: "konstan ins, isinya perintah SQL siap pakai buat memasukkan satu resep"
   const ins = db.prepare(`INSERT INTO recipes (title,description,category,emoji,color,minutes,level,ingredients,steps)
     VALUES (?,?,?,?,?,?,?,?,?)`);
 // Seed = data awal 6 menu bawaan. Hanya dimasukkan kalau tabel recipes
 // masih kosong, jadi menjalankan ulang server tidak menggandakan menu.
+  // Baca: "konstan seed, isinya data awal 6 menu bawaan beserta bahan dan langkahnya"
   const seed = [
     ['Nasi Goreng Kampung', 'Resep Nasi Goreng Kampung (1 porsi) dengan bumbu ulek bawang, cabai rawit hijau, terasi, dan pelengkap telur mata sapi serta kerupuk.', 'Lauk Utama', '🍳', '#ffe6da', 15, 'Mudah',
       ['300 gr nasi putih', '2 butir telur', '30 gr selada air/kangkung', '½ sdt gula pasir', '3 sdm minyak',
@@ -313,8 +345,10 @@ if (db.prepare('SELECT COUNT(*) c FROM recipes').get().c === 0) {
   ];
 // Transaction: semua menu seed masuk sekaligus atau tidak sama sekali,
 // supaya database tidak setengah terisi kalau ada yang gagal di tengah.
+  // Baca: "konstan tx, isinya transaksi, semua menu seed masuk sekaligus atau tidak sama sekali"
   const tx = db.transaction(() => seed.forEach(r => ins.run(r[0], r[1], r[2], r[3], r[4], r[5], r[6],
     JSON.stringify(r[7]), JSON.stringify(r[8].map(s => ({ title: s[0], text: s[1], time: s[2] }))))));
   tx();
 }
+// Baca: "file ini mengekspor db, jadi file lain bisa meminjam koneksi databasenya"
 module.exports = db;
